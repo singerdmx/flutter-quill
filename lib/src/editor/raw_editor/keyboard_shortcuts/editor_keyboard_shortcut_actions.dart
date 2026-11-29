@@ -746,7 +746,7 @@ class QuillEditorApplyLinkAction extends Action<QuillEditorApplyLinkIntent> {
       },
     );
 
-    if (textLink != null && !state.controller.readOnly) {
+    if (textLink != null && state.mounted && isActionEnabled) {
       textLink.submit(state.controller);
     }
     return null;

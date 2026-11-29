@@ -8,6 +8,7 @@ Future<QuillController> pumpEditor(
   required bool readOnly,
   List<Map<String, Object>>? delta,
   QuillEditorConfig config = const QuillEditorConfig(),
+  ValueNotifier<bool>? visible,
 }) async {
   final document = Document.fromJson(
     delta ??
@@ -28,16 +29,24 @@ Future<QuillController> pumpEditor(
   addTearDown(controller.dispose);
   addTearDown(focusNode.dispose);
   addTearDown(scrollController.dispose);
+  final editor = QuillEditor(
+    controller: controller,
+    focusNode: focusNode,
+    scrollController: scrollController,
+    config: config,
+  );
   await tester.pumpWidget(
     MaterialApp(
       localizationsDelegates: FlutterQuillLocalizations.localizationsDelegates,
       home: Scaffold(
-        body: QuillEditor(
-          controller: controller,
-          focusNode: focusNode,
-          scrollController: scrollController,
-          config: config,
-        ),
+        body: visible == null
+            ? editor
+            : ValueListenableBuilder<bool>(
+                valueListenable: visible,
+                builder: (_, show, child) =>
+                    show ? child! : const SizedBox.shrink(),
+                child: editor,
+              ),
       ),
     ),
   );
@@ -187,6 +196,41 @@ void main() {
       );
       await tester.pumpWidget(const SizedBox.shrink());
     });
+  }
+
+  for (final removeEditor in [false, true]) {
+    testWidgets(
+      'pending link is discarded when ${removeEditor ? 'editor is removed' : 'readOnly is enabled'}',
+      (tester) async {
+        final visible = ValueNotifier(true);
+        addTearDown(visible.dispose);
+        final controller = await pumpEditor(
+          tester,
+          readOnly: false,
+          visible: visible,
+        );
+        final before = controller.document.toDelta();
+        await shortcut(tester, LogicalKeyboardKey.keyK);
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsOneWidget);
+        if (removeEditor) {
+          visible.value = false;
+        } else {
+          controller.readOnly = true;
+        }
+        await tester.pump();
+        await tester.enterText(
+          find.byType(TextFormField),
+          'https://example.com',
+        );
+        await tester.pump();
+        await tester.tap(find.byType(ElevatedButton));
+        await tester.pumpAndSettle();
+        expect(find.byType(Dialog), findsNothing);
+        expect(controller.document.toDelta(), before);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   }
 
   testWidgets('read-only selection, navigation and copy remain available', (
