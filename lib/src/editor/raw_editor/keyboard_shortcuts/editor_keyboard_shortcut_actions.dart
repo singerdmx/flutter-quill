@@ -543,7 +543,8 @@ class QuillEditorUndoKeyboardAction extends ContextAction<UndoTextIntent> {
   }
 
   @override
-  bool get isActionEnabled => true;
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class QuillEditorRedoKeyboardAction extends ContextAction<RedoTextIntent> {
@@ -559,7 +560,8 @@ class QuillEditorRedoKeyboardAction extends ContextAction<RedoTextIntent> {
   }
 
   @override
-  bool get isActionEnabled => true;
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class ToggleTextStyleIntent extends Intent {
@@ -597,7 +599,8 @@ class QuillEditorToggleTextStyleAction extends Action<ToggleTextStyleIntent> {
   }
 
   @override
-  bool get isActionEnabled => true;
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class IndentSelectionIntent extends Intent {
@@ -618,7 +621,8 @@ class QuillEditorIndentSelectionAction extends Action<IndentSelectionIntent> {
   }
 
   @override
-  bool get isActionEnabled => true;
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class OpenSearchIntent extends Intent {
@@ -678,7 +682,8 @@ class QuillEditorApplyHeaderAction
   }
 
   @override
-  bool get isActionEnabled => true;
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class QuillEditorApplyCheckListIntent extends Intent {
@@ -713,7 +718,8 @@ class QuillEditorApplyCheckListAction
   }
 
   @override
-  bool get isActionEnabled => true;
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class QuillEditorApplyLinkIntent extends Intent {
@@ -740,11 +746,15 @@ class QuillEditorApplyLinkAction extends Action<QuillEditorApplyLinkIntent> {
       },
     );
 
-    if (textLink != null) {
+    if (textLink != null && !state.controller.readOnly) {
       textLink.submit(state.controller);
     }
     return null;
   }
+
+  @override
+  bool get isActionEnabled =>
+      !state.widget.config.readOnly && !state.controller.readOnly;
 }
 
 class QuillEditorInsertEmbedIntent extends Intent {
