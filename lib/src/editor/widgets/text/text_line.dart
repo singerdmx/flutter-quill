@@ -36,6 +36,7 @@ class TextLine extends StatefulWidget {
     this.customStyleBuilder,
     this.customRecognizerBuilder,
     this.customLinkPrefixes = const <String>[],
+    this.transformLink,
     super.key,
   });
 
@@ -51,6 +52,7 @@ class TextLine extends StatefulWidget {
   final ValueChanged<String>? onLaunchUrl;
   final LinkActionPicker linkActionPicker;
   final List<String> customLinkPrefixes;
+  final String Function(String link)? transformLink;
   final TextRange composingRange;
 
   @override
@@ -703,12 +705,7 @@ class _TextLineState extends State<TextLine> {
     _tapLink(link);
   }
 
-  void _tapLink(final String? inputLink) {
-    var link = inputLink?.trim();
-    if (link == null) {
-      return;
-    }
-
+  String _transformLink(String link) {
     final isValidLink = LinkValidator.validate(
       link,
       legacyAddationalLinkPrefixes: widget.customLinkPrefixes,
@@ -716,8 +713,18 @@ class _TextLineState extends State<TextLine> {
     if (!isValidLink) {
       link = 'https://$link';
     }
+    return link;
+  }
 
-    // TODO(EchoEllet): Refactor onLaunchUrl or add a new API to give full control of the launch? See https://github.com/singerdmx/flutter-quill/issues/1776
+  void _tapLink(final String? inputLink) {
+    var link = inputLink?.trim();
+    if (link == null) {
+      return;
+    }
+
+    final transformLink = widget.transformLink ?? _transformLink;
+    link = transformLink(link);
+
     final launchUrl = widget.onLaunchUrl ?? _launchUrl;
     launchUrl(link);
   }
@@ -1481,10 +1488,7 @@ class RenderEditableTextLine extends RenderEditableBox {
           line.documentOffset <= textSelection.end &&
           textSelection.start <= line.documentOffset + line.length - 1) {
         final local = localSelection(line, textSelection, false);
-        // `getBoxesForSelection` may return a fixed-length/unmodifiable list.
-        // We append to `_selectedRects` below for empty lines, so it must be
-        // growable, otherwise `.add` throws `Cannot add to a fixed-length list`.
-        _selectedRects ??= _body!.getBoxesForSelection(local).toList();
+        _selectedRects ??= _body!.getBoxesForSelection(local);
 
         // Paint a small rect at the start of empty lines that
         // are contained by the selection.
