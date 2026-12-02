@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed `UnsupportedError: Cannot add to a fixed-length list` thrown during `paint()` in `RenderEditableTextLine` when a selection contains an empty line, and the empty-line selection rect being appended again on every repaint.
+
 ## [11.6.0] - 2026-09-16
 
 ### Added
