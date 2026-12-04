@@ -168,9 +168,19 @@ class QuillRawEditorState extends EditorState
       return;
     }
 
+    // Close the menu as soon as Paste is tapped, as cut and copy do, but keep
+    // the handles: the text stays selected if nothing gets pasted.
+    if (cause == SelectionChangedCause.toolbar) {
+      hideToolbar(false);
+    }
+
     if (await controller.clipboardPaste()) {
       bringIntoView(textEditingValue.selection.extent);
-      return;
+    }
+
+    if (cause == SelectionChangedCause.toolbar &&
+        textEditingValue.selection.isCollapsed) {
+      _selectionOverlay?.hideHandles();
     }
   }
 
