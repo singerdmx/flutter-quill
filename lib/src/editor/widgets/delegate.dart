@@ -200,13 +200,25 @@ class EditorTextSelectionGestureDetectorBuilder {
     }
   }
 
+  /// Handler for [EditorTextSelectionGestureDetector.onSecondaryTapDown].
+  ///
+  /// By default, it passes the tap to [RenderEditor.handleSecondaryTapDown].
+  /// The context menu then opens where the right click was.
+  @protected
+  void onSecondaryTapDown(TapDownDetails details) {
+    renderEditor!.handleSecondaryTapDown(details);
+  }
+
   /// onSingleTapUp for mouse right click
   @protected
   void onSecondarySingleTapUp(TapUpDetails details) {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       // added to show toolbar by right click
       if (checkSelectionToolbarShouldShow(isAdditionalAction: true)) {
-        // The app may remove the editor before this callback runs.
+        // A menu that is already shown opens again where this right click was.
+        // A TextField on macOS does the same. The app may remove the editor
+        // before this callback runs.
+        editor?.hideToolbar(false);
         editor?.showToolbar();
       }
     });
@@ -384,6 +396,7 @@ class EditorTextSelectionGestureDetectorBuilder {
       onSingleLongTapMoveUpdate: onSingleLongTapMoveUpdate,
       onSingleLongTapEnd: onSingleLongTapEnd,
       onDoubleTapDown: onDoubleTapDown,
+      onSecondaryTapDown: onSecondaryTapDown,
       onSecondarySingleTapUp: onSecondarySingleTapUp,
       onDragSelectionStart: onDragSelectionStart,
       onDragSelectionUpdate: onDragSelectionUpdate,
