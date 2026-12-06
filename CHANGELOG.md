@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added `enableSuggestions`, `autocorrect`, and `enableIMEPersonalizedLearning` to `QuillEditorConfig` for privacy-focused IME configuration. Their defaults preserve the previous behavior ([#2735](https://github.com/singerdmx/flutter-quill/issues/2735)).
+
 ### Changed
 
 - Heuristic rules no longer copy the whole document delta on every edit, improving typing performance in long documents.
