@@ -200,13 +200,26 @@ class EditorTextSelectionGestureDetectorBuilder {
     }
   }
 
+  /// Handler for [EditorTextSelectionGestureDetector.onSecondaryTapDown].
+  ///
+  /// By default, it passes the tap to [RenderEditor.handleSecondaryTapDown].
+  /// The context menu then opens where the right click was.
+  @protected
+  void onSecondaryTapDown(TapDownDetails details) {
+    renderEditor!.handleSecondaryTapDown(details);
+  }
+
   /// onSingleTapUp for mouse right click
   @protected
   void onSecondarySingleTapUp(TapUpDetails details) {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       // added to show toolbar by right click
       if (checkSelectionToolbarShouldShow(isAdditionalAction: true)) {
-        editor!.showToolbar();
+        // A menu that is already shown opens again where this right click was.
+        // A TextField on macOS does the same. The app may remove the editor
+        // before this callback runs.
+        editor?.hideToolbar(false);
+        editor?.showToolbar();
       }
     });
     SchedulerBinding.instance.scheduleFrame();
@@ -299,7 +312,10 @@ class EditorTextSelectionGestureDetectorBuilder {
       // get added
       SchedulerBinding.instance.addPostFrameCallback((_) {
         if (checkSelectionToolbarShouldShow(isAdditionalAction: false)) {
-          editor!.showToolbar();
+          // The app may remove the editor before this callback runs. If the
+          // double tap does not change the selection, nothing requests a
+          // frame, so the callback may run much later.
+          editor?.showToolbar();
         }
       });
     }
@@ -380,6 +396,7 @@ class EditorTextSelectionGestureDetectorBuilder {
       onSingleLongTapMoveUpdate: onSingleLongTapMoveUpdate,
       onSingleLongTapEnd: onSingleLongTapEnd,
       onDoubleTapDown: onDoubleTapDown,
+      onSecondaryTapDown: onSecondaryTapDown,
       onSecondarySingleTapUp: onSecondarySingleTapUp,
       onDragSelectionStart: onDragSelectionStart,
       onDragSelectionUpdate: onDragSelectionUpdate,
@@ -388,6 +405,12 @@ class EditorTextSelectionGestureDetectorBuilder {
       detectWordBoundary: detectWordBoundary,
       dragOffsetNotifier: dragOffsetNotifier,
       quillMagnifierBuilder: quillMagnifierBuilder,
+      getMagnifierPoint: (selectionPoint) {
+        final renderEditor = this.renderEditor;
+        return renderEditor == null
+            ? selectionPoint
+            : getMagnifierPointOnLine(renderEditor, selectionPoint);
+      },
       child: child,
     );
   }
