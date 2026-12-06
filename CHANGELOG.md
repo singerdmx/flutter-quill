@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Heuristic rules no longer copy the whole document delta on every edit, improving typing performance in long documents.
 - `quillMagnifierBuilder` now receives the point to magnify instead of the position of the finger. This point is on the line that is being selected, in the coordinates of the root `Overlay`. The magnifier is now shown in that overlay instead of inside the editor. Builders that place their widget relative to the point, such as `defaultQuillMagnifierBuilder`, work without changes.
 
 ### Fixed
