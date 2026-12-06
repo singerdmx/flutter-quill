@@ -34,6 +34,35 @@ void main() {
       expect(controller.document.toPlainText(), 'test\n');
     });
 
+    testWidgets('IME privacy flags are passed to the text input', (tester) async {
+      tester.testTextInput.log.clear();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: QuillEditor.basic(
+            controller: controller,
+            config: const QuillEditorConfig(
+              autoFocus: true,
+              enableSuggestions: false,
+              autocorrect: false,
+              enableIMEPersonalizedLearning: false,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      final setClientCalls = tester.testTextInput.log
+          .where((call) => call.method == 'TextInput.setClient')
+          .toList();
+      expect(setClientCalls, isNotEmpty);
+      final configuration =
+          (setClientCalls.last.arguments as List<dynamic>)[1]
+              as Map<dynamic, dynamic>;
+      expect(configuration['enableSuggestions'], isFalse);
+      expect(configuration['autocorrect'], isFalse);
+      expect(configuration['enableIMEPersonalizedLearning'], isFalse);
+    });
+
     testWidgets('insertContent is handled correctly', (tester) async {
       String? latestUri;
       await tester.pumpWidget(

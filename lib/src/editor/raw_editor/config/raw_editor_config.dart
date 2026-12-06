@@ -43,6 +43,9 @@ class QuillRawEditorConfig {
     this.contextMenuBuilder = defaultContextMenuBuilder,
     this.showSelectionHandles = false,
     this.textCapitalization = TextCapitalization.none,
+    this.enableSuggestions,
+    this.autocorrect,
+    this.enableIMEPersonalizedLearning,
     this.maxHeight,
     this.minHeight,
     this.maxContentWidth,
@@ -269,6 +272,15 @@ class QuillRawEditorConfig {
   ///
   ///  * [TextCapitalization], for a description of each capitalization behavior
   final TextCapitalization textCapitalization;
+
+  /// See [QuillEditorConfig.enableSuggestions].
+  final bool? enableSuggestions;
+
+  /// See [QuillEditorConfig.autocorrect].
+  final bool? autocorrect;
+
+  /// See [QuillEditorConfig.enableIMEPersonalizedLearning].
+  final bool? enableIMEPersonalizedLearning;
 
   /// The maximum height this editor can have.
   ///
