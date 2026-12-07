@@ -104,4 +104,23 @@ void main() {
       );
     });
   });
+
+  group('getPlainText after a leaf is removed', () {
+    test('a leaf after the removed one starts at its new offset', () {
+      final document = Document.fromDelta(
+        Delta()
+          ..insert('Bold', <String, dynamic>{'bold': true})
+          ..insert(' plain\n'),
+      );
+      // Reading from the second leaf caches its offset (4) in the line.
+      expect(document.getPlainText(4, 6), ' plain');
+
+      // Deleting exactly the first leaf unlinks it without splitting either
+      // leaf, so nothing else clears the second leaf's cached offset.
+      document.delete(0, 4);
+
+      expect(document.toPlainText(), ' plain\n');
+      expect(document.getPlainText(0, 6), ' plain');
+    });
+  });
 }

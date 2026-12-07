@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed selection handles that stayed visible and took taps after their text scrolled out of view or under a pinned header.
 - Fixed the context menu of a caret closing right after a long press, and a long press on the placeholder resetting the style for the next text.
 - Fixed the context menu covering the selection handles at the end of a short document.
+- Fixed a `RangeError` from `Document.getPlainText` (as when copying a selection) after a whole run of formatted text was deleted earlier in the line. A node's cached offset in its parent was not cleared when a sibling before it was inserted or removed.
 - Fixed the context menu covering a pinned header or leaving the screen when its text is out of view.
 - Fixed an error from the context menu while a `ListView` keeps the focused editor alive out of view.
 - On Android and iOS, the context menu now hides while the editor or a scroll view around it scrolls, as in a `TextField`. For a scroll view around the editor, this needs a `ScrollNotificationObserver`, such as the one in a `Scaffold`.
