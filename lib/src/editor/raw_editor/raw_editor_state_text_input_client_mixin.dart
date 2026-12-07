@@ -383,6 +383,7 @@ mixin RawEditorStateTextInputClientMixin on EditorState
 
   // Required by TextInputClient since Flutter 3.44.
   // No @override, so it also compiles on older Flutter versions.
+  // ignore: annotate_overrides
   bool onFocusReceived() => false;
 
   void _updateSizeAndTransform() {
