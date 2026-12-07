@@ -10,8 +10,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Heuristic rules no longer copy the whole document delta on every edit, improving typing performance in long documents.
+- `quillMagnifierBuilder` now receives the point to magnify instead of the position of the finger. This point is on the line that is being selected, in the coordinates of the root `Overlay`. The magnifier is now shown in that overlay instead of inside the editor. Builders that place their widget relative to the point, such as `defaultQuillMagnifierBuilder`, work without changes.
+
 ### Fixed
 
+- Fixed the caret landing in the wrong place after a paste.
+- Fixed a failed assertion when `QuillController.replaceText` inserts an empty `Delta`, as when pasted HTML converts to nothing.
+- Fixed the selection menu staying open after a paste or an undo while no on-screen keyboard is showing. **Paste** now closes the menu as soon as it is tapped ([#2401](https://github.com/singerdmx/flutter-quill/issues/2401)).
+- Fixed a style toggled with nothing selected, such as **Bold**, being applied to the first character of a pasted copy.
+- Fixed the optional magnifier (`quillMagnifierBuilder`), which showed the area under the finger instead of the line that is being selected. It is no longer cut off at the edges of the editor or hidden under an app bar ([#2566](https://github.com/singerdmx/flutter-quill/issues/2566)), and it stays inside the screen and inside the root `Overlay`. It is hidden while the line that is being selected is scrolled out of view. On Android and iOS, it now also disappears when a mouse drag ends.
+- Fixed selection handles that behaved differently depending on where the user touched them. On Android, a handle could stop moving or jump to another line. On iOS (since 11.6.0), dragging the start handle moved the selection up by one or more lines, and the end handle often did not move ([#2774](https://github.com/singerdmx/flutter-quill/issues/2774)). A dragged handle now moves to another line only when the drag reaches half a line above or below its current line. A drag that starts just below a handle, with or without a long press first, now moves the handle instead of scrolling or selecting a word. Taps, double taps and long presses there no longer act on the text.
+- Fixed selection handles that could not be dragged with a stylus on Android and iOS. A pointer on a selection handle no longer counts as a tap outside the editor, so the editor keeps the focus and `onTapOutside` is not called.
+- Fixed a `Null check operator used on a null value` error when the editor was removed right after a double tap or a right click.
+- Fixed selection handles that stayed visible and took taps after their text scrolled out of view or under a pinned header.
+- Fixed the context menu of a caret closing right after a long press, and a long press on the placeholder resetting the style for the next text.
+- Fixed the context menu covering the selection handles at the end of a short document.
+- Fixed the context menu covering a pinned header or leaving the screen when its text is out of view.
+- Fixed an error from the context menu while a `ListView` keeps the focused editor alive out of view.
+- On Android and iOS, the context menu now hides while the editor or a scroll view around it scrolls, as in a `TextField`. For a scroll view around the editor, this needs a `ScrollNotificationObserver`, such as the one in a `Scaffold`.
+- Removed Cut and Copy from the context menu of a caret, where they emptied the clipboard. `QuillController.clipboardSelection` now does nothing without a selection.
+- Fixed End stopping inside a line with text in both directions, and Home and End causing an error on an empty line. `RenderEditor.selectLineAtPosition` now selects the whole line.
+- Fixed the context menu staying in place when the layout moves the editor, and its position in a scaled editor.
+- A right click now opens the context menu at the pointer, as in a `TextField`, and a second right click moves it. The new `RenderEditor.handleSecondaryTapDown` records the place of the click.
+- On macOS and iOS, a right click outside the selection now selects the word under the pointer, as in a `TextField`.
 - Fixed `UnsupportedError: Cannot add to a fixed-length list` thrown during `paint()` in `RenderEditableTextLine` when a selection contains an empty line, and the empty-line selection rect being appended again on every repaint.
 
 ## [11.6.0] - 2026-09-16
