@@ -381,6 +381,11 @@ mixin RawEditorStateTextInputClientMixin on EditorState
     _lastKnownRemoteTextEditingValue = null;
   }
 
+  // Required by TextInputClient since Flutter 3.44.
+  // No @override, so it also compiles on older Flutter versions.
+  // ignore: annotate_overrides
+  bool onFocusReceived() => false;
+
   void _updateSizeAndTransform() {
     if (hasConnection) {
       // Asking for renderEditor.size here can cause errors if layout hasn't
