@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A right click now opens the context menu at the pointer, as in a `TextField`, and a second right click moves it. The new `RenderEditor.handleSecondaryTapDown` records the place of the click.
 - On macOS and iOS, a right click outside the selection now selects the word under the pointer, as in a `TextField`.
 - Fixed `UnsupportedError: Cannot add to a fixed-length list` thrown during `paint()` in `RenderEditableTextLine` when a selection contains an empty line, and the empty-line selection rect being appended again on every repaint.
+- Fixed the last line losing its block format (list, header, etc.) when copying several lines and pasting them into a `QuillEditor`, e.g. after **Select All** on a bullet list the last item was pasted as a plain paragraph [#2758](https://github.com/singerdmx/flutter-quill/issues/2758).
 
 ## [11.6.0] - 2026-09-16
 
