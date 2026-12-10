@@ -13,7 +13,7 @@ Future<QuillController> pumpEditor(
   final document = Document.fromJson(
     delta ??
         [
-          {'insert': 'טקסט לבדיקה\n'},
+          {'insert': 'Some text\n'},
         ],
   );
   final controller = QuillController(
@@ -106,7 +106,7 @@ void main() {
           tester,
           readOnly: readOnly,
           delta: [
-            {'insert': 'טקסט לבדיקה'},
+            {'insert': 'Some text'},
             {
               'insert': '\n',
               'attributes': {'list': 'bullet'},
@@ -239,7 +239,7 @@ void main() {
     final controller = await pumpEditor(tester, readOnly: true);
     final before = controller.document.toDelta();
     await shortcut(tester, LogicalKeyboardKey.keyC);
-    expect(controller.pastePlainText, 'טקסט');
+    expect(controller.pastePlainText, 'Some');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(controller.selection.isCollapsed, isTrue);
