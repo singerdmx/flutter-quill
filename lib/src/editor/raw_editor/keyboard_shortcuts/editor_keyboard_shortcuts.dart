@@ -81,6 +81,8 @@ class EditorKeyboardShortcuts extends StatelessWidget {
       final result = onKey.call(event, node);
       if (result != null) return result;
     }
+    if (readOnly || controller.readOnly) return KeyEventResult.ignored;
+
     // Don't handle key if there is a meta key pressed.
     if (HardwareKeyboard.instance.isAltPressed ||
         HardwareKeyboard.instance.isControlPressed ||
