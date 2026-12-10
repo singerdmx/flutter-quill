@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added `QuillEditorConfig.cursorWidth` to configure the caret width in logical pixels. The default remains `2.0`.
+
 ### Changed
 
 - Heuristic rules no longer copy the whole document delta on every edit, improving typing performance in long documents.
