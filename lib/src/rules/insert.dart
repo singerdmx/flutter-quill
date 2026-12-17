@@ -400,20 +400,39 @@ class AutoFormatMultipleLinksRule extends InsertRule {
   )
   RegExp get linkRegExp => singleLineUrlRegExp;
 
-  @override
-  Delta? applyRule(
-    Document document,
-    int index, {
-    int? len,
-    Object? data,
-    Attribute? attribute,
-    @Deprecated(
-      'No longer used and will be silently ignored and removed in future releases.',
-    )
-    Object? extraData,
-  }) {
-    // Only format when inserting text.
-    if (data is! String) return null;
+  // Use the existing Delta text only when the whole context is available
+  // in one run. A style boundary is not a word boundary, and embeds may
+  // have a custom plain-text representation.
+  static (String, String) _wordsAt(Document document, int index) {
+    final ops = document.deltaView.operations;
+    if (index >= 0 && ops.every((op) => op.data is String)) {
+      var local = index;
+      for (final op in ops) {
+        final text = op.data as String;
+        if (local > text.length) {
+          local -= text.length;
+          continue;
+        }
+
+        // Match split('\n') then split(' ') exactly. Other whitespace
+        // belongs to the word until the original directional trims below.
+        var start = local;
+        while (start > 0 && !_separator(text.codeUnitAt(start - 1))) {
+          start--;
+        }
+        var end = local;
+        while (end < text.length && !_separator(text.codeUnitAt(end))) {
+          end++;
+        }
+        if ((start > 0 || local == index) && end < text.length) {
+          return (
+            text.substring(start, local).trimLeft(),
+            text.substring(local, end).trimRight(),
+          );
+        }
+        break;
+      }
+    }
 
     // Get current text.
     final entireText = document.toPlainText();
@@ -441,6 +460,28 @@ class AutoFormatMultipleLinksRule extends InsertRule {
         .split(' ')
         .first
         .trimRight();
+
+    return (leftWordPart, rightWordPart);
+  }
+
+  static bool _separator(int unit) => unit == 0x20 || unit == 0x0a;
+
+  @override
+  Delta? applyRule(
+    Document document,
+    int index, {
+    int? len,
+    Object? data,
+    Attribute? attribute,
+    @Deprecated(
+      'No longer used and will be silently ignored and removed in future releases.',
+    )
+    Object? extraData,
+  }) {
+    // Only format when inserting text.
+    if (data is! String) return null;
+
+    final (leftWordPart, rightWordPart) = _wordsAt(document, index);
 
     // Build the segment of affected words.
     final affectedWords = '$leftWordPart$data$rightWordPart';
