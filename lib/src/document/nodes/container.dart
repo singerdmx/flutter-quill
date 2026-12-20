@@ -57,6 +57,7 @@ abstract base class QuillContainer<T extends Node?> extends Node {
     assert(node?.parent == null);
     node?.parent = this;
     _children.addFirst(node as Node);
+    node.clearOffsetCache();
     clearLengthCache();
   }
 
@@ -64,7 +65,8 @@ abstract base class QuillContainer<T extends Node?> extends Node {
   void remove(T node) {
     assert(node?.parent == this);
     node?.parent = null;
-    _children.remove(node as Node);
+    (node as Node).next?.clearOffsetCache();
+    _children.remove(node);
     clearLengthCache();
   }
 

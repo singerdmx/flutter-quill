@@ -117,6 +117,9 @@ abstract base class Node extends LinkedListEntry<Node> {
     assert(entry.parent == null && parent != null);
     entry.parent = parent;
     super.insertBefore(entry);
+    // The entry and every sibling after it moved: clearLengthCache only
+    // clears the parent's offset, not its children's.
+    entry.clearOffsetCache();
     clearLengthCache();
   }
 
@@ -125,12 +128,15 @@ abstract base class Node extends LinkedListEntry<Node> {
     assert(entry.parent == null && parent != null);
     entry.parent = parent;
     super.insertAfter(entry);
+    entry.clearOffsetCache();
     clearLengthCache();
   }
 
   @override
   void unlink() {
     assert(parent != null);
+    // The siblings after this node move back by its length.
+    next?.clearOffsetCache();
     clearLengthCache();
     parent = null;
     super.unlink();
