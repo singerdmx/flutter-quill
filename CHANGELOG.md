@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `QuillEditorConfig.textDirection` sets the text direction of one editor, for an Arabic or Hebrew editor inside an app whose locale is left-to-right, without wrapping the editor in a `Directionality` widget. When it is `null`, the default, the editor keeps following the ambient `Directionality` ([#2237](https://github.com/singerdmx/flutter-quill/issues/2237)).
+
 ### Changed
 
 - Heuristic rules no longer copy the whole document delta on every edit, improving typing performance in long documents.
