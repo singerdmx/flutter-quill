@@ -349,6 +349,16 @@ class QuillEditorState extends State<QuillEditor>
           )
         : child;
 
+    // The editor can lay out in a direction that differs from the rest of the
+    // app, such as an Arabic editor inside an app whose locale is left-to-right
+    // (https://github.com/singerdmx/flutter-quill/issues/2237). Without an
+    // explicit [QuillEditorConfig.textDirection] the editor keeps following the
+    // ambient [Directionality], so the app locale still decides.
+    final textDirection = config.textDirection;
+    final directedEditor = textDirection == null
+        ? editor
+        : Directionality(textDirection: textDirection, child: editor);
+
     if (kIsWeb) {
       // Intercept RawKeyEvent on Web to prevent it from propagating to parents
       // that might interfere with the editor key behavior, such as
@@ -359,11 +369,11 @@ class QuillEditorState extends State<QuillEditor>
         focusNode: FocusNode(
           onKeyEvent: (node, event) => KeyEventResult.skipRemainingHandlers,
         ),
-        child: editor,
+        child: directedEditor,
       );
     }
 
-    return editor;
+    return directedEditor;
   }
 
   EmbedBuilder _getEmbedBuilder(Embed node) {

@@ -47,6 +47,7 @@ class QuillEditorConfig {
     this.maxHeight,
     this.maxContentWidth,
     this.customStyles,
+    this.textDirection,
     this.textCapitalization = TextCapitalization.sentences,
     this.keyboardAppearance,
     this.scrollPhysics,
@@ -100,6 +101,24 @@ class QuillEditorConfig {
   /// (`fontSize / 2` by default), so the block has symmetric horizontal
   /// padding instead of a flush-left edge.
   final bool showCodeBlockLineNumbers;
+
+  /// The direction in which the editor lays out its content.
+  ///
+  /// When `null`, which is the default, the editor follows the ambient
+  /// [Directionality] widget, so it uses the direction of the app locale.
+  ///
+  /// Set this when the content of this editor reads in a different direction
+  /// from the rest of the app, such as an Arabic or Hebrew editor inside an
+  /// app whose locale is left-to-right. It does the same as wrapping the
+  /// editor in a [Directionality] widget, without wrapping every editor.
+  ///
+  /// This is the direction of the editor as a whole, including the list
+  /// markers and the padding. A line whose direction is set with the
+  /// direction format attribute keeps that direction.
+  ///
+  /// See also:
+  /// - [TextDirection]
+  final TextDirection? textDirection;
 
   /// The text placeholder in the quill editor
   final String? placeholder;
@@ -535,6 +554,7 @@ class QuillEditorConfig {
     DefaultStyles? customStyles,
     bool? expands,
     TextCapitalization? textCapitalization,
+    TextDirection? textDirection,
     Brightness? keyboardAppearance,
     ScrollPhysics? scrollPhysics,
     ValueChanged<String>? onLaunchUrl,
@@ -602,6 +622,7 @@ class QuillEditorConfig {
       customStyles: customStyles ?? this.customStyles,
       expands: expands ?? this.expands,
       textCapitalization: textCapitalization ?? this.textCapitalization,
+      textDirection: textDirection ?? this.textDirection,
       keyboardAppearance: keyboardAppearance ?? this.keyboardAppearance,
       scrollPhysics: scrollPhysics ?? this.scrollPhysics,
       onLaunchUrl: onLaunchUrl ?? this.onLaunchUrl,
