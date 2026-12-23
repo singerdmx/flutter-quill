@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed imports to use `material_ui` and `cupertion_ui` packages.
 - Fixed the caret landing in the wrong place after a paste.
 - Fixed a failed assertion when `QuillController.replaceText` inserts an empty `Delta`, as when pasted HTML converts to nothing.
 - Fixed the selection menu staying open after a paste or an undo while no on-screen keyboard is showing. **Paste** now closes the menu as soon as it is tapped ([#2401](https://github.com/singerdmx/flutter-quill/issues/2401)).
@@ -97,7 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **App crash on desktop platforms** when using Flutter `3.32.0-0.5.pre` and newer.  
+- **App crash on desktop platforms** when using Flutter `3.32.0-0.5.pre` and newer.
   Fixed by passing the required `viewId` for experimental multi-window support [#2579](https://github.com/singerdmx/flutter-quill/pull/2579).
 
 ## [11.4.1] - 2025-05-15

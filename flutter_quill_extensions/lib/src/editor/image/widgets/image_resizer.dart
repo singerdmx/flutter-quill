@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActionSheet, CupertinoActionSheetAction;
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_quill/internal.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ImageResizer extends StatefulWidget {
   const ImageResizer({
@@ -37,7 +37,11 @@ class ImageResizerState extends State<ImageResizer> {
 
   @override
   Widget build(BuildContext context) {
-    if (Theme.of(context).isCupertino) {
+    final bool isCupertino = {
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }.contains(Theme.of(context).platform);
+    if (isCupertino) {
       return _showCupertinoMenu();
     }
     return _showMaterialMenu();

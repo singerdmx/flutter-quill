@@ -8,6 +8,7 @@ environment:
   flutter: ">=3.44.0"
 
 dependencies:
+  cupertino_ui: ^1.1.8
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -15,6 +16,7 @@ dependencies:
   
   flutter_quill: ^11.0.0-dev.4
   flutter_quill_extensions: ^11.0.0-dev.3
+  material_ui: ^1.14.0
   path: ^1.9.0
 
 dev_dependencies:

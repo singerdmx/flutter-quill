@@ -1,17 +1,14 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/link.dart';
 
 import '../../../common/utils/link_validator.dart';
 import '../../../common/utils/widgets.dart';
-
 import '../../../editor/widgets/link.dart';
 import '../../../l10n/extensions/localizations_ext.dart';
 import '../../base_button/base_value_button.dart';
-
 import '../../config/simple_toolbar_config.dart';
 import '../../theme/quill_dialog_theme.dart';
-
 import '../quill_icon_button.dart';
 
 typedef QuillToolbarLinkStyleBaseButton2 =
@@ -248,9 +245,8 @@ class _LinkStyleDialogState extends State<LinkStyleDialog> {
         }();
 
     final buttonStyle = widget.buttonSize != null
-        ? Theme.of(context).elevatedButtonTheme.style?.copyWith(
-            fixedSize: WidgetStatePropertyAll(widget.buttonSize),
-          )
+        ? Theme.of(context).elevatedButtonTheme.style
+              ?.copyWith(fixedSize: WidgetStatePropertyAll(widget.buttonSize))
         : widget.dialogTheme?.buttonStyle;
 
     final isWrappable = widget.dialogTheme?.isWrappable ?? false;
@@ -369,7 +365,7 @@ class _LinkStyleDialogState extends State<LinkStyleDialog> {
 
   bool _canPress() => _validateLink(_link) == null;
 
-  String? _validateLink(final String? value) {
+  String? _validateLink(String? value) {
     final input = value ?? '';
 
     final errorMessage = LinkValidator.validate(input)

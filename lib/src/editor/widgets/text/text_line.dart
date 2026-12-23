@@ -3,9 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../flutter_quill.dart';
@@ -716,7 +716,7 @@ class _TextLineState extends State<TextLine> {
     return link;
   }
 
-  void _tapLink(final String? inputLink) {
+  void _tapLink(String? inputLink) {
     var link = inputLink?.trim();
     if (link == null) {
       return;
@@ -1105,9 +1105,9 @@ class RenderEditableTextLine extends RenderEditableBox {
 
   @override
   TextRange getLineBoundary(TextPosition position) {
-    final lineDy = getOffsetForCaret(
-      position,
-    ).translate(0, 0.5 * preferredLineHeight(position)).dy;
+    final lineDy = getOffsetForCaret(position)
+        .translate(0, 0.5 * preferredLineHeight(position))
+        .dy;
     final boxes = _getBoxes(
       TextSelection(baseOffset: 0, extentOffset: line.length - 1),
     );
@@ -1187,9 +1187,8 @@ class RenderEditableTextLine extends RenderEditableBox {
 
   TextPosition? _getPosition(TextPosition textPosition, double dyScale) {
     assert(textPosition.offset < line.length);
-    final offset = getOffsetForCaret(
-      textPosition,
-    ).translate(0, dyScale * preferredLineHeight(textPosition));
+    final offset = getOffsetForCaret(textPosition)
+        .translate(0, dyScale * preferredLineHeight(textPosition));
     if (_body!.size.contains(
       offset - (_body!.parentData as BoxParentData).offset,
     )) {

@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed imports to use `material_ui` and `cupertion_ui` packages.
+
 ### Changed
 
 - Updated minimum supported SDK version to Flutter 3.44/Dart 3.12 to align with `flutter_quill`.
@@ -34,4 +38,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Improve pub topics in package metadata.
 - Separate the package version and `CHANGELOG.md` from [flutter_quill](https://pub.dev/packages/flutter_quill).
-
