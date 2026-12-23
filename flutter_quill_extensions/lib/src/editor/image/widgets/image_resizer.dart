@@ -37,7 +37,11 @@ class ImageResizerState extends State<ImageResizer> {
 
   @override
   Widget build(BuildContext context) {
-    if (Theme.of(context).isCupertino) {
+    final bool isCupertino = {
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }.contains(Theme.of(context).platform);
+    if (isCupertino) {
       return _showCupertinoMenu();
     }
     return _showMaterialMenu();
@@ -114,11 +118,4 @@ class ImageResizerState extends State<ImageResizer> {
       _scheduled = false;
     });
   }
-}
-
-/// TODO: This extension was added because the extension [PlatformThemeCheckExtension]
-/// from 'package:flutter_quill/internal.dart' was not imported.
-extension on ThemeData {
-  bool get isCupertino =>
-      {TargetPlatform.iOS, TargetPlatform.macOS}.contains(platform);
 }
