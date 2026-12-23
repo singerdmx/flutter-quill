@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Builds the magnifier that is shown on Android and iOS while the user drags
 /// a selection handle or selects text with a long press.

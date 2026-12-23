@@ -14,9 +14,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_quill: ^11.0.0
+  flutter_quill: ^11.6.0
   flutter_test:
     sdk: flutter
+  material_ui: any
+  cupertino_ui: any
 
 dev_dependencies:
   flutter_lints: ^5.0.0

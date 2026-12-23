@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/cupertino.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_quill/flutter_quill.dart';
@@ -12,6 +11,7 @@ import 'package:flutter_quill/internal.dart';
 import 'package:flutter_quill/quill_delta.dart';
 import 'package:flutter_quill_test/flutter_quill_test.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'common/utils/quill_test_app.dart';
 import 'editor/editor_config_utils.dart';
@@ -2253,115 +2253,103 @@ void main() {
   });
 
   group('A context menu opened with a right click', () {
-    testWidgets(
-      'opens at the pointer, as in a TextField',
-      (tester) async {
-        // The place where the menu of a TextField opens, measured from the
-        // pointer. The field first selects the same word in the same way.
-        final textFieldController = TextEditingController(
-          text: [
-            for (var line = 1; line <= 30; line++)
-              'Line $line alpha bravo charlie',
-          ].join('\n'),
-        );
-        final textFieldFocusNode = FocusNode();
-        addTearDown(textFieldController.dispose);
-        addTearDown(textFieldFocusNode.dispose);
-        await tester.pumpWidget(
-          MaterialApp(
-            home: Scaffold(
-              appBar: AppBar(title: const Text('Notes')),
-              body: TextField(
-                controller: textFieldController,
-                focusNode: textFieldFocusNode,
-                maxLines: null,
-                expands: true,
-              ),
+    testWidgets('opens at the pointer, as in a TextField', (tester) async {
+      // The place where the menu of a TextField opens, measured from the
+      // pointer. The field first selects the same word in the same way.
+      final textFieldController = TextEditingController(
+        text: [
+          for (var line = 1; line <= 30; line++)
+            'Line $line alpha bravo charlie',
+        ].join('\n'),
+      );
+      final textFieldFocusNode = FocusNode();
+      addTearDown(textFieldController.dispose);
+      addTearDown(textFieldFocusNode.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(title: const Text('Notes')),
+            body: TextField(
+              controller: textFieldController,
+              focusNode: textFieldFocusNode,
+              maxLines: null,
+              expands: true,
             ),
           ),
-        );
-        // With the caret at the start, the field does not scroll to its end
-        // when it gets focus.
-        textFieldController.selection = const TextSelection.collapsed(
-          offset: 0,
-        );
-        textFieldFocusNode.requestFocus();
-        await tester.pumpAndSettle();
-        final renderEditable = tester
-            .state<EditableTextState>(find.byType(EditableText))
-            .renderEditable;
-        Offset getTextFieldCaretCenter(int offset) =>
-            renderEditable.localToGlobal(
-              renderEditable
-                  .getLocalRectForCaret(TextPosition(offset: offset))
-                  .center,
-            );
-        final textFieldWordStart = textFieldController.text.indexOf(
-          'bravo',
-          textFieldController.text.indexOf('Line 5 '),
-        );
-        await _doubleClickAt(
-          tester,
-          getTextFieldCaretCenter(textFieldWordStart + 2),
-        );
-        final textFieldPointer = getTextFieldCaretCenter(
-          textFieldWordStart + 1,
-        );
-        await _rightClickAt(tester, textFieldPointer);
-        final textFieldMenuOffset =
-            _getMenuRect(tester).topLeft - textFieldPointer;
+        ),
+      );
+      // With the caret at the start, the field does not scroll to its end
+      // when it gets focus.
+      textFieldController.selection = const TextSelection.collapsed(offset: 0);
+      textFieldFocusNode.requestFocus();
+      await tester.pumpAndSettle();
+      final renderEditable = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      Offset getTextFieldCaretCenter(int offset) =>
+          renderEditable.localToGlobal(
+            renderEditable
+                .getLocalRectForCaret(TextPosition(offset: offset))
+                .center,
+          );
+      final textFieldWordStart = textFieldController.text.indexOf(
+        'bravo',
+        textFieldController.text.indexOf('Line 5 '),
+      );
+      await _doubleClickAt(
+        tester,
+        getTextFieldCaretCenter(textFieldWordStart + 2),
+      );
+      final textFieldPointer = getTextFieldCaretCenter(textFieldWordStart + 1);
+      await _rightClickAt(tester, textFieldPointer);
+      final textFieldMenuOffset =
+          _getMenuRect(tester).topLeft - textFieldPointer;
 
-        final (:controller, scrollController: _) = await _pumpEditorWithMenu(
-          tester,
-          _createLinesJson(30),
-        );
-        final wordStart = await _selectAndRightClickWord(
-          tester,
-          controller,
-          line: 4,
-        );
+      final (:controller, scrollController: _) = await _pumpEditorWithMenu(
+        tester,
+        _createLinesJson(30),
+      );
+      final wordStart = await _selectAndRightClickWord(
+        tester,
+        controller,
+        line: 4,
+      );
 
-        expect(
-          (controller.selection.start, controller.selection.end),
-          (wordStart, wordStart + 5),
-        );
-        expect(
-          _getMenuRect(tester).topLeft - _getCaretCenter(tester, wordStart + 1),
-          offsetMoreOrLessEquals(textFieldMenuOffset),
-        );
-      },
-      variant: TargetPlatformVariant.desktop(),
-    );
+      expect(
+        (controller.selection.start, controller.selection.end),
+        (wordStart, wordStart + 5),
+      );
+      expect(
+        _getMenuRect(tester).topLeft - _getCaretCenter(tester, wordStart + 1),
+        offsetMoreOrLessEquals(textFieldMenuOffset),
+      );
+    }, variant: TargetPlatformVariant.desktop());
 
-    testWidgets(
-      'opens again at the pointer while it is shown',
-      (tester) async {
-        final (:controller, scrollController: _) = await _pumpEditorWithMenu(
-          tester,
-          _createLinesJson(30),
-        );
-        final wordStart = _getWordStart(controller, line: 4);
-        await _doubleClickAt(tester, _getCaretCenter(tester, wordStart + 2));
-        final firstPointer = _getCaretCenter(tester, wordStart + 4);
-        await _rightClickAt(tester, firstPointer);
-        final menuOffset = _getMenuRect(tester).topLeft - firstPointer;
+    testWidgets('opens again at the pointer while it is shown', (tester) async {
+      final (:controller, scrollController: _) = await _pumpEditorWithMenu(
+        tester,
+        _createLinesJson(30),
+      );
+      final wordStart = _getWordStart(controller, line: 4);
+      await _doubleClickAt(tester, _getCaretCenter(tester, wordStart + 2));
+      final firstPointer = _getCaretCenter(tester, wordStart + 4);
+      await _rightClickAt(tester, firstPointer);
+      final menuOffset = _getMenuRect(tester).topLeft - firstPointer;
 
-        // The menu spreads to the right of the pointer and down. A click to the
-        // left of the first click is therefore on the text, not on the menu.
-        final secondPointer = _getCaretCenter(tester, wordStart + 1);
-        await _rightClickAt(tester, secondPointer);
+      // The menu spreads to the right of the pointer and down. A click to the
+      // left of the first click is therefore on the text, not on the menu.
+      final secondPointer = _getCaretCenter(tester, wordStart + 1);
+      await _rightClickAt(tester, secondPointer);
 
-        expect(
-          (controller.selection.start, controller.selection.end),
-          (wordStart, wordStart + 5),
-        );
-        expect(
-          _getMenuRect(tester).topLeft - secondPointer,
-          offsetMoreOrLessEquals(menuOffset),
-        );
-      },
-      variant: TargetPlatformVariant.desktop(),
-    );
+      expect(
+        (controller.selection.start, controller.selection.end),
+        (wordStart, wordStart + 5),
+      );
+      expect(
+        _getMenuRect(tester).topLeft - secondPointer,
+        offsetMoreOrLessEquals(menuOffset),
+      );
+    }, variant: TargetPlatformVariant.desktop());
 
     testWidgets(
       'stays at the clicked text when the layout moves the editor and the '
@@ -2550,35 +2538,31 @@ void main() {
       variant: TargetPlatformVariant.desktop(),
     );
 
-    testWidgets(
-      'stays below a pinned app bar that covers the clicked text',
-      (tester) async {
-        final outerScrollController = ScrollController();
-        addTearDown(outerScrollController.dispose);
-        final (:controller, scrollController: _) =
-            await _pumpEditorUnderPinnedAppBar(tester, outerScrollController);
-        final wordStart = await _selectAndRightClickWord(
-          tester,
-          controller,
-          line: 4,
-        );
+    testWidgets('stays below a pinned app bar that covers the clicked text', (
+      tester,
+    ) async {
+      final outerScrollController = ScrollController();
+      addTearDown(outerScrollController.dispose);
+      final (:controller, scrollController: _) =
+          await _pumpEditorUnderPinnedAppBar(tester, outerScrollController);
+      final wordStart = await _selectAndRightClickWord(
+        tester,
+        controller,
+        line: 4,
+      );
 
-        // Scrolls the middle of the line to 30 px below the top of the screen.
-        // There, the line is under the app bar. The app bar stays 56 px tall.
-        outerScrollController.jumpTo(
-          _getCaretCenter(tester, wordStart).dy - 30,
-        );
-        await tester.pumpAndSettle();
-        final appBarBottom = tester.getRect(find.byType(AppBar)).bottom;
-        expect(_getCaretCenter(tester, wordStart).dy, lessThan(appBarBottom));
+      // Scrolls the middle of the line to 30 px below the top of the screen.
+      // There, the line is under the app bar. The app bar stays 56 px tall.
+      outerScrollController.jumpTo(_getCaretCenter(tester, wordStart).dy - 30);
+      await tester.pumpAndSettle();
+      final appBarBottom = tester.getRect(find.byType(AppBar)).bottom;
+      expect(_getCaretCenter(tester, wordStart).dy, lessThan(appBarBottom));
 
-        expect(
-          _getMenuRect(tester).top,
-          greaterThanOrEqualTo(appBarBottom - 0.01),
-        );
-      },
-      variant: TargetPlatformVariant.desktop(),
-    );
+      expect(
+        _getMenuRect(tester).top,
+        greaterThanOrEqualTo(appBarBottom - 0.01),
+      );
+    }, variant: TargetPlatformVariant.desktop());
 
     testWidgets(
       'stays below a pinned app bar that starts to cover the clicked text',

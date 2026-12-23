@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart'
+import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoActionSheet, CupertinoActionSheetAction;
-import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter_quill/internal.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ImageResizer extends StatefulWidget {
   const ImageResizer({
@@ -114,4 +114,11 @@ class ImageResizerState extends State<ImageResizer> {
       _scheduled = false;
     });
   }
+}
+
+/// TODO: This extension was added because the extension [PlatformThemeCheckExtension]
+/// from 'package:flutter_quill/internal.dart' was not imported.
+extension on ThemeData {
+  bool get isCupertino =>
+      {TargetPlatform.iOS, TargetPlatform.macOS}.contains(platform);
 }
