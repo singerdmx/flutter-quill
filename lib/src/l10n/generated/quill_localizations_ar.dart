@@ -9,7 +9,7 @@ class FlutterQuillLocalizationsAr extends FlutterQuillLocalizations {
   FlutterQuillLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
-  String get pasteLink => 'نسخ الرابط';
+  String get pasteLink => 'لصق رابط';
 
   @override
   String get ok => 'نعم';
@@ -84,7 +84,7 @@ class FlutterQuillLocalizationsAr extends FlutterQuillLocalizations {
   String get undo => 'تراجع';
 
   @override
-  String get redo => 'تقدم';
+  String get redo => 'إعادة';
 
   @override
   String get fontFamily => 'عائلة الخط';
@@ -219,10 +219,10 @@ class FlutterQuillLocalizationsAr extends FlutterQuillLocalizations {
   String get findText => 'بحث عن نص';
 
   @override
-  String get moveToPreviousOccurrence => 'الانتقال إلى الحدث السابق';
+  String get moveToPreviousOccurrence => 'الانتقال إلى النتيجة السابقة';
 
   @override
-  String get moveToNextOccurrence => 'الانتقال إلى الحدث التالي';
+  String get moveToNextOccurrence => 'الانتقال إلى النتيجة التالية';
 
   @override
   String get savedUsingTheNetwork => 'تم الحفظ باستخدام الشبكة';
@@ -261,7 +261,7 @@ class FlutterQuillLocalizationsAr extends FlutterQuillLocalizations {
       'حالة الحساسية والبحث عن كلمة كاملة';
 
   @override
-  String get caseSensitive => 'حساسية الحالة';
+  String get caseSensitive => 'مطابقة حالة الأحرف';
 
   @override
   String get wholeWord => 'كلمة كاملة';
@@ -303,31 +303,31 @@ class FlutterQuillLocalizationsAr extends FlutterQuillLocalizations {
   String get insertTable => 'إدراج جدول';
 
   @override
-  String get insertVideo => 'Insert video';
+  String get insertVideo => 'إدراج فيديو';
 
   @override
   String get errorUnexpectedSavingImage =>
-      'An unexpected error occurred while saving the image. Please try again.';
+      'حدث خطأ غير متوقع أثناء حفظ الصورة. الرجاء المحاولة مرة أخرى.';
 
   @override
-  String get successImageSavedGallery => 'Image saved to your gallery.';
+  String get successImageSavedGallery => 'تم حفظ الصورة في معرض الصور.';
 
   @override
-  String get successImageSaved => 'Image saved successfully.';
+  String get successImageSaved => 'تم حفظ الصورة بنجاح.';
 
   @override
-  String get successImageDownloaded => 'Image downloaded successfully.';
+  String get successImageDownloaded => 'تم تنزيل الصورة بنجاح.';
 
   @override
-  String get openGallery => 'Open Gallery';
+  String get openGallery => 'فتح المعرض';
 
   @override
-  String get openFileLocation => 'Open File Location';
+  String get openFileLocation => 'فتح موقع الملف';
 
   @override
-  String get openFile => 'Open File';
+  String get openFile => 'فتح الملف';
 
   @override
   String get saveImagePermissionDenied =>
-      'Couldn’t save the image due to missing permission';
+      'تعذّر حفظ الصورة لعدم وجود الإذن اللازم';
 }
