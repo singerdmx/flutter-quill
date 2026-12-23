@@ -1,16 +1,4 @@
 {
-  "ar": [
-    "insertVideo",
-    "errorUnexpectedSavingImage",
-    "successImageSavedGallery",
-    "successImageSaved",
-    "successImageDownloaded",
-    "openGallery",
-    "openFileLocation",
-    "openFile",
-    "saveImagePermissionDenied"
-  ],
-
   "bg": [
     "insertVideo",
     "errorUnexpectedSavingImage",

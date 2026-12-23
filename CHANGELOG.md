@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add missing Arabic translations and fix existing ones
+
 ### Changed
 
 - Heuristic rules no longer copy the whole document delta on every edit, improving typing performance in long documents.
