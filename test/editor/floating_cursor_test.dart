@@ -427,15 +427,16 @@ void main() {
         );
       final position = editorState.renderEditor.floatingCursorTextPosition;
       expect(position.offset, greaterThan(0));
-      editorState.updateFloatingCursor(
-        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
-      );
-      editorState.updateFloatingCursor(
-        RawFloatingCursorPoint(
-          offset: Offset.zero,
-          state: FloatingCursorDragState.Start,
-        ),
-      );
+      editorState
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+        )
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: Offset.zero,
+            state: FloatingCursorDragState.Start,
+          ),
+        );
       expect(
         editorState.renderEditor.floatingCursorTextPosition.offset,
         position.offset,
@@ -465,12 +466,13 @@ void main() {
           ),
         );
       const selection = TextSelection(baseOffset: 8, extentOffset: 2);
-      editorState.updateEditingValue(
-        controller.plainTextEditingValue.copyWith(selection: selection),
-      );
-      editorState.updateFloatingCursor(
-        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
-      );
+      editorState
+        ..updateEditingValue(
+          controller.plainTextEditingValue.copyWith(selection: selection),
+        )
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+        );
       await tester.pumpAndSettle();
       expect(controller.selection, selection);
     });
