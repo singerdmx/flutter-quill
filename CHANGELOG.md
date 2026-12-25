@@ -37,6 +37,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A right click now opens the context menu at the pointer, as in a `TextField`, and a second right click moves it. The new `RenderEditor.handleSecondaryTapDown` records the place of the click.
 - On macOS and iOS, a right click outside the selection now selects the word under the pointer, as in a `TextField`.
 - Fixed `UnsupportedError: Cannot add to a fixed-length list` thrown during `paint()` in `RenderEditableTextLine` when a selection contains an empty line, and the empty-line selection rect being appended again on every repaint.
+- Fixed iOS floating cursor gestures updating the selection while dragging (unless `floatingCursorDisabled` is set, where the caret still follows the finger). The final caret position is now committed at gesture end, engine-provided two-finger selections are preserved, and the floating position is scrolled into view without changing the selection.
+- Fixed floating cursor cleanup when a gesture ends without movement and stale left-edge origin state between gestures.
+- Fixed `RenderEditor.getLocalRectForCaret` omitting the horizontal offset of the line (the editor's left padding and the centering of `maxContentWidth`). The floating cursor started left of the caret, and the caret rectangle sent to the platform for input method windows was shifted left. Apps that call `getLocalRectForCaret` and add the padding themselves should stop adding it.
 
 ## [11.6.0] - 2026-09-16
 
