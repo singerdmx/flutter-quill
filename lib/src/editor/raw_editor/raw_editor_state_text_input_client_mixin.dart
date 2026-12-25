@@ -298,7 +298,9 @@ mixin RawEditorStateTextInputClientMixin on EditorState
         _pointOffsetOrigin = point.offset ?? Offset.zero;
         _floatingCursorMoved = false;
 
-        final selection = renderEditor.selection;
+        // The render object may still hold the selection of the previous frame,
+        // for example when the previous gesture has just been committed.
+        final selection = widget.controller.selection;
         final startLocation = point.startLocation;
         final TextPosition currentTextPosition;
         if (startLocation != null) {
@@ -357,14 +359,40 @@ mixin RawEditorStateTextInputClientMixin on EditorState
           _lastTextPosition!,
         );
         _floatingCursorMoved = true;
-        // Keep the floating cursor visible without touching the selection.
-        bringIntoView(_lastTextPosition!);
+        if (renderEditor.floatingCursorDisabled) {
+          // Nothing else on screen follows the finger, so move the caret.
+          renderEditor.onSelectionChanged(
+            TextSelection.collapsed(
+              offset: _lastTextPosition!.offset,
+              affinity: _lastTextPosition!.affinity,
+            ),
+            SelectionChangedCause.forcePress,
+          );
+        } else {
+          // Keep the floating cursor visible without touching the selection.
+          bringIntoView(_lastTextPosition!);
+        }
         break;
       case FloatingCursorDragState.End:
         // We skip animation if no update has happened.
         if (_floatingCursorMoved &&
             _lastTextPosition != null &&
             _lastBoundedOffset != null) {
+          // A one-finger move only moves the floating cursor visually; commit
+          // the caret now. With a two-finger (trackpad) selection the engine
+          // already sent the selection, so a non-collapsed selection is kept.
+          // The render object only gets that selection on the next frame, so
+          // read it from the controller.
+          final selection = widget.controller.selection;
+          if (!selection.isValid || selection.isCollapsed) {
+            renderEditor.onSelectionChanged(
+              TextSelection.collapsed(
+                offset: _lastTextPosition!.offset,
+                affinity: _lastTextPosition!.affinity,
+              ),
+              SelectionChangedCause.forcePress,
+            );
+          }
           floatingCursorResetController
             ..value = 0.0
             ..animateTo(
@@ -411,19 +439,6 @@ mixin RawEditorStateTextInputClientMixin on EditorState
         finalPosition,
         lastTextPosition,
       );
-      // A one-finger move only moves the floating cursor visually; commit the
-      // caret now. With a two-finger (trackpad) selection the engine already
-      // sent the selection, so a non-collapsed selection is kept.
-      if (!renderEditor.selection.isValid ||
-          renderEditor.selection.isCollapsed) {
-        renderEditor.onSelectionChanged(
-          TextSelection.collapsed(
-            offset: lastTextPosition.offset,
-            affinity: lastTextPosition.affinity,
-          ),
-          SelectionChangedCause.forcePress,
-        );
-      }
       _resetFloatingCursorState();
     } else {
       final lerpValue = floatingCursorResetController.value;

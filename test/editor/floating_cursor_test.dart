@@ -20,6 +20,7 @@ void main() {
     double? maxContentWidth,
     double? height,
     ScrollController? scrollController,
+    bool floatingCursorDisabled = false,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -33,6 +34,7 @@ void main() {
                 autoFocus: true,
                 padding: padding,
                 maxContentWidth: maxContentWidth,
+                floatingCursorDisabled: floatingCursorDisabled,
               ),
             ),
           ),
@@ -359,9 +361,8 @@ void main() {
       expect(controller.selection, TextSelection.fromPosition(position));
     });
 
-    testWidgets('a new gesture cancels the previous reset animation', (
-      tester,
-    ) async {
+    testWidgets('a new gesture during the reset animation starts from the '
+        'committed position', (tester) async {
       controller.document.insert(0, 'Hello world');
       final editorState = await pumpEditor(tester);
       editorState
@@ -376,10 +377,12 @@ void main() {
             offset: const Offset(60, 0),
             state: FloatingCursorDragState.Update,
           ),
-        )
-        ..updateFloatingCursor(
-          RawFloatingCursorPoint(state: FloatingCursorDragState.End),
         );
+      final position = editorState.renderEditor.floatingCursorTextPosition;
+      expect(position.offset, greaterThan(0));
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
       expect(editorState.floatingCursorResetController.isAnimating, isTrue);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 40));
@@ -391,14 +394,157 @@ void main() {
         ),
       );
       expect(editorState.floatingCursorResetController.isAnimating, isFalse);
-      expect(editorState.renderEditor.floatingCursorTextPosition.offset, 0);
+      expect(
+        editorState.renderEditor.floatingCursorTextPosition.offset,
+        position.offset,
+      );
       editorState.updateFloatingCursor(
         RawFloatingCursorPoint(state: FloatingCursorDragState.End),
       );
       await tester.pumpAndSettle();
 
-      expect(controller.selection, const TextSelection.collapsed(offset: 0));
+      expect(controller.selection.isCollapsed, isTrue);
+      expect(controller.selection.baseOffset, position.offset);
       expect(editorState.renderEditor, isNot(paints..rrect()));
+    });
+
+    testWidgets('a new gesture in the same frame as the end of the previous '
+        'one starts from the committed position', (tester) async {
+      controller.document.insert(0, 'Hello world');
+      final editorState = await pumpEditor(tester);
+      editorState
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: Offset.zero,
+            state: FloatingCursorDragState.Start,
+          ),
+        )
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: const Offset(60, 0),
+            state: FloatingCursorDragState.Update,
+          ),
+        );
+      final position = editorState.renderEditor.floatingCursorTextPosition;
+      expect(position.offset, greaterThan(0));
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(
+          offset: Offset.zero,
+          state: FloatingCursorDragState.Start,
+        ),
+      );
+      expect(
+        editorState.renderEditor.floatingCursorTextPosition.offset,
+        position.offset,
+      );
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.selection.baseOffset, position.offset);
+    });
+
+    testWidgets('preserves a two-finger selection sent in the same frame as '
+        'the end of the gesture', (tester) async {
+      controller.document.insert(0, 'Hello world');
+      final editorState = await pumpEditor(tester);
+      editorState
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: Offset.zero,
+            state: FloatingCursorDragState.Start,
+          ),
+        )
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: const Offset(60, 0),
+            state: FloatingCursorDragState.Update,
+          ),
+        );
+      const selection = TextSelection(baseOffset: 8, extentOffset: 2);
+      editorState.updateEditingValue(
+        controller.plainTextEditingValue.copyWith(selection: selection),
+      );
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.selection, selection);
+    });
+
+    testWidgets('a key typed right after the gesture ends goes to the new '
+        'caret position', (tester) async {
+      controller.document.insert(0, 'Hello world');
+      final editorState = await pumpEditor(tester);
+      editorState
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: Offset.zero,
+            state: FloatingCursorDragState.Start,
+          ),
+        )
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: const Offset(60, 0),
+            state: FloatingCursorDragState.Update,
+          ),
+        );
+      final position = editorState.renderEditor.floatingCursorTextPosition;
+      expect(position.offset, greaterThan(0));
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+
+      // iOS inserts the key at the last selection it received.
+      final platformState = tester.testTextInput.editingState!;
+      final platformText = platformState['text'] as String;
+      final platformCaret = platformState['selectionBase'] as int;
+      editorState.updateEditingValue(
+        TextEditingValue(
+          text: platformText.replaceRange(platformCaret, platformCaret, 'X'),
+          selection: TextSelection.collapsed(offset: platformCaret + 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.document.toPlainText().indexOf('X'), position.offset);
+    });
+
+    testWidgets('moves the caret during the gesture when the floating cursor '
+        'is disabled', (tester) async {
+      controller.document.insert(0, 'Hello world');
+      final editorState = await pumpEditor(
+        tester,
+        floatingCursorDisabled: true,
+      );
+      editorState
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: Offset.zero,
+            state: FloatingCursorDragState.Start,
+          ),
+        )
+        ..updateFloatingCursor(
+          RawFloatingCursorPoint(
+            offset: const Offset(60, 0),
+            state: FloatingCursorDragState.Update,
+          ),
+        );
+      await tester.pump();
+
+      final duringDrag = controller.selection;
+      expect(duringDrag.isCollapsed, isTrue);
+      expect(duringDrag.baseOffset, greaterThan(0));
+      expect(editorState.renderEditor, isNot(paints..rrect()));
+      editorState.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.selection, duringDrag);
     });
 
     testWidgets('ignores an update without a start', (tester) async {
