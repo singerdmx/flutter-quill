@@ -103,6 +103,14 @@ class _TextLineState extends State<TextLine> {
       _linkRecognizerStyles[node] == node.style &&
       node.style.attributes[Attribute.link.key]?.value != null;
 
+  bool _isInDocument(Node node, Document document) {
+    var root = node;
+    while (root.parent != null) {
+      root = root.parent!;
+    }
+    return identical(root, document.root);
+  }
+
   QuillPressedKeys? _pressedKeys;
 
   void _pressedKeysChanged() {
@@ -772,7 +780,7 @@ class _TextLineState extends State<TextLine> {
   Future<void> _longPressLink(Node node) async {
     if (!_isCurrentLink(node)) return;
     final link = node.style.attributes[Attribute.link.key]!.value!;
-    final recognizer = _linkRecognizers[node];
+    final editor = context.findAncestorStateOfType<EditorState>();
     final action = await widget.linkActionPicker(node);
     switch (action) {
       case LinkMenuAction.launch:
@@ -782,13 +790,16 @@ class _TextLineState extends State<TextLine> {
         Clipboard.setData(ClipboardData(text: link));
         break;
       case LinkMenuAction.remove:
-        if (!_isCurrentLink(node) ||
-            !identical(_linkRecognizers[node], recognizer) ||
+        // The document may have changed while the menu was open, and this state
+        // may now show another line or be unmounted. Check the link itself.
+        if (editor == null || !editor.mounted) break;
+        final controller = editor.widget.controller;
+        if (!_isInDocument(node, controller.document) ||
             node.style.attributes[Attribute.link.key]?.value != link) {
           break;
         }
         final range = getLinkRange(node);
-        widget.controller.formatText(
+        controller.formatText(
           range.start,
           range.end - range.start,
           Attribute.link,

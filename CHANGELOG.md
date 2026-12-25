@@ -37,7 +37,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A right click now opens the context menu at the pointer, as in a `TextField`, and a second right click moves it. The new `RenderEditor.handleSecondaryTapDown` records the place of the click.
 - On macOS and iOS, a right click outside the selection now selects the word under the pointer, as in a `TextField`.
 - Fixed `UnsupportedError: Cannot add to a fixed-length list` thrown during `paint()` in `RenderEditableTextLine` when a selection contains an empty line, and the empty-line selection rect being appended again on every repaint.
-- Dispose cached text gesture recognizers after linked or custom-styled leaves are removed or reformatted, while preserving recognizers for unchanged leaves.
+- Fixed a crash ("Null check operator used on a null value") when tapping or long-pressing text after its link was removed, and when choosing **Remove** in the link menu after the link was removed elsewhere ([#2271](https://github.com/singerdmx/flutter-quill/issues/2271)).
+- Fixed **Remove** in the link menu leaving part of the link in a line that contains an inline embed.
+- Fixed text keeping the tap action of a removed attribute handled by `customRecognizerBuilder`, and keeping the hand pointer after its link was removed.
+- Fixed the underline of the word being composed also appearing on text after an inline embed in the same line.
 
 ## [11.6.0] - 2026-09-16
 

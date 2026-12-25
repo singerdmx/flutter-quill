@@ -282,36 +282,121 @@ void main() {
   });
 
   for (final mutation in ['remove link', 'delete leaf', 'unmount editor']) {
-    testWidgets('pending link menu ignores remove after $mutation', (
-      tester,
-    ) async {
+    testWidgets(
+      'pending link menu ignores remove after $mutation',
+      (tester) async {
+        controller.readOnly = false;
+        final action = Completer<LinkMenuAction>();
+        await tester.pumpWidget(
+          editor(
+            config: QuillEditorConfig(
+              linkActionPickerDelegate: (context, link, node) => action.future,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final recognizer =
+            _textSpan(tester, 'link').recognizer! as LongPressGestureRecognizer;
+        recognizer.onLongPress!();
+        switch (mutation) {
+          case 'remove link':
+            controller.formatText(0, 4, const LinkAttribute(null));
+          case 'delete leaf':
+            deleteLeaf(0);
+          case 'unmount editor':
+            await tester.pumpWidget(const SizedBox.shrink());
+        }
+        await tester.pump();
+        final delta = controller.document.toDelta();
+        action.complete(LinkMenuAction.remove);
+        await tester.pumpAndSettle();
+        expect(controller.document.toDelta(), delta);
+        expect(tester.takeException(), isNull);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  }
+
+  for (final change in [
+    'line added above',
+    'line removed above',
+    'link made bold',
+  ]) {
+    testWidgets(
+      'pending link menu still removes the link after $change',
+      (tester) async {
+        controller.readOnly = false;
+        void remoteChange(Delta delta) => controller.compose(
+          delta,
+          controller.selection,
+          ChangeSource.remote,
+        );
+        if (change == 'line removed above') {
+          remoteChange(Delta()..insert('above\n'));
+        }
+        final action = Completer<LinkMenuAction>();
+        await tester.pumpWidget(
+          editor(
+            config: QuillEditorConfig(
+              linkActionPickerDelegate: (context, link, node) => action.future,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final recognizer =
+            _textSpan(tester, 'link').recognizer! as LongPressGestureRecognizer;
+        recognizer.onLongPress!();
+        switch (change) {
+          case 'line added above':
+            remoteChange(Delta()..insert('above\n'));
+          case 'line removed above':
+            remoteChange(Delta()..delete(6));
+          case 'link made bold':
+            remoteChange(Delta()..retain(4, {'bold': true}));
+        }
+        await tester.pump();
+        action.complete(LinkMenuAction.remove);
+        await tester.pumpAndSettle();
+        expect(controller.document.toDelta(), switch (change) {
+          'line added above' => Delta()..insert('above\nlink tail\n'),
+          'line removed above' => Delta()..insert('link tail\n'),
+          _ =>
+            Delta()
+              ..insert('link', {'bold': true})
+              ..insert(' tail\n'),
+        });
+        expect(tester.takeException(), isNull);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
+  }
+
+  testWidgets(
+    'pending link menu ignores remove after the controller is replaced',
+    (tester) async {
       controller.readOnly = false;
       final action = Completer<LinkMenuAction>();
-      await tester.pumpWidget(
-        editor(
-          config: QuillEditorConfig(
-            linkActionPickerDelegate: (context, link, node) => action.future,
-          ),
-        ),
+      final config = QuillEditorConfig(
+        linkActionPickerDelegate: (context, link, node) => action.future,
       );
+      await tester.pumpWidget(editor(config: config));
       await tester.pumpAndSettle();
       final recognizer =
           _textSpan(tester, 'link').recognizer! as LongPressGestureRecognizer;
       recognizer.onLongPress!();
-      switch (mutation) {
-        case 'remove link':
-          controller.formatText(0, 4, const LinkAttribute(null));
-        case 'delete leaf':
-          deleteLeaf(0);
-        case 'unmount editor':
-          await tester.pumpWidget(const SizedBox.shrink());
-      }
-      await tester.pump();
+      final replacement = QuillController.basic();
+      addTearDown(replacement.dispose);
+      await tester.pumpWidget(
+        QuillTestApp.withScaffold(
+          QuillEditor.basic(controller: replacement, config: config),
+        ),
+      );
       final delta = controller.document.toDelta();
       action.complete(LinkMenuAction.remove);
       await tester.pumpAndSettle();
       expect(controller.document.toDelta(), delta);
       expect(tester.takeException(), isNull);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
-  }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
 }
