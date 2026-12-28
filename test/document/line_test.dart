@@ -104,4 +104,16 @@ void main() {
       );
     });
   });
+
+  group('getPlainText with an object replacement character in the text', () {
+    test('a text leaf that is only that character is read as text', () {
+      final document = Document.fromDelta(
+        Delta()
+          ..insert('\uFFFC', <String, dynamic>{'bold': true})
+          ..insert(' plain\n'),
+      );
+
+      expect(document.getPlainText(0, 7), '\uFFFC plain');
+    });
+  });
 }

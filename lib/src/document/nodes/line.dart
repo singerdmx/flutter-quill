@@ -577,8 +577,10 @@ base class Line extends QuillContainer<Leaf?> {
     EmbedBuilder? unknownEmbedBuilder,
   }) {
     final text = node.toPlainText(embedBuilders, unknownEmbedBuilder);
-    if (text == Embed.kObjectReplacementCharacter) {
-      final embed = node.value as Embeddable;
+    // A text leaf can also be exactly this character (pasted text can carry
+    // it), and its value is a String, not an Embeddable.
+    if (node is Embed && text == Embed.kObjectReplacementCharacter) {
+      final embed = node.value;
       final provider = CopyCutServiceProvider.instance;
       // By default getCopyCutAction just return the same operation
       // returning Embed.kObjectReplacementCharacter for the buffer
