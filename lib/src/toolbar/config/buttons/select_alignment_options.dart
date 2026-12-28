@@ -66,6 +66,11 @@ class QuillToolbarSelectAlignmentButtonOptions
     return QuillToolbarSelectAlignmentButtonOptions(
       iconsData: iconsData ?? this.iconsData,
       tooltips: tooltips ?? this.tooltips,
+      iconSize: iconSize,
+      iconButtonFactor: iconButtonFactor,
+      afterButtonPressed: afterButtonPressed,
+      childBuilder: childBuilder,
+      iconTheme: iconTheme,
       attributes: attributes ?? this.attributes,
       showLeftAlignment: showLeftAlignment ?? this.showLeftAlignment,
       showCenterAlignment: showCenterAlignment ?? this.showCenterAlignment,
