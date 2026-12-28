@@ -339,15 +339,19 @@ class QuillEditorState extends State<QuillEditor>
       ),
     );
 
-    final editor = selectionEnabled
-        ? _selectionGestureDetectorBuilder.build(
-            behavior: HitTestBehavior.translucent,
-            detectWordBoundary: config.detectWordBoundary,
-            child: child,
-            dragOffsetNotifier: dragOffsetNotifier,
-            quillMagnifierBuilder: config.quillMagnifierBuilder,
-          )
-        : child;
+    // The selection handles read their color from this theme.
+    final editor = TextSelectionTheme(
+      data: selectionTheme,
+      child: selectionEnabled
+          ? _selectionGestureDetectorBuilder.build(
+              behavior: HitTestBehavior.translucent,
+              detectWordBoundary: config.detectWordBoundary,
+              child: child,
+              dragOffsetNotifier: dragOffsetNotifier,
+              quillMagnifierBuilder: config.quillMagnifierBuilder,
+            )
+          : child,
+    );
 
     if (kIsWeb) {
       // Intercept RawKeyEvent on Web to prevent it from propagating to parents

@@ -7,6 +7,8 @@ import 'package:flutter_quill/src/l10n/extensions/localizations_ext.dart';
 import 'package:flutter_quill_test/flutter_quill_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../common/utils/quill_test_app.dart';
+
 void main() {
   late QuillController controller;
   var didCopy = false;
@@ -271,6 +273,45 @@ void main() {
 
         expect(launched, 'https://example.com');
       },
+    );
+
+    testWidgets(
+      'textSelectionThemeData sets the color of the selection handles',
+      (tester) async {
+        const handleColor = Color(0xFF123456);
+        controller.document.insert(0, 'example');
+        await tester.pumpWidget(
+          QuillTestApp.withScaffold(
+            QuillEditor.basic(
+              controller: controller,
+              config: const QuillEditorConfig(
+                autoFocus: true,
+                textSelectionThemeData: TextSelectionThemeData(
+                  selectionHandleColor: handleColor,
+                ),
+              ),
+            ),
+          ),
+        );
+
+        await tester.longPressAt(
+          tester.getTopLeft(find.byType(QuillEditor)) + const Offset(20, 10),
+        );
+        await tester.pumpAndSettle();
+        expect(controller.selection.isCollapsed, isFalse);
+
+        final handles = find.descendant(
+          of: find.byWidgetPredicate(
+            (widget) =>
+                widget.runtimeType.toString() == '_TextSelectionHandleOverlay',
+          ),
+          matching: find.byType(CustomPaint),
+        );
+        expect(handles, findsNWidgets(2));
+        expect(handles.first, paints..path(color: handleColor));
+        expect(handles.last, paints..path(color: handleColor));
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
     );
 
     testWidgets(
