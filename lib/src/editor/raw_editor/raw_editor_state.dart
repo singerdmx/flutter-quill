@@ -51,6 +51,14 @@ class QuillRawEditorState extends EditorState
 
   final GlobalKey _editorKey = GlobalKey();
 
+  /// Keeps each document [Line] on the same element when blocks split or merge.
+  ///
+  /// Checking a list item moves that line into a neighbouring [Block], because
+  /// `checked` and `unchecked` are different block styles. A [GlobalKey] lets
+  /// Flutter reparent the line instead of mounting a new one, so a custom
+  /// checkbox builder can keep its [State].
+  final _lineKeys = <Line, GlobalKey>{};
+
   KeyboardVisibilityController? _keyboardVisibilityController;
   StreamSubscription<bool>? _keyboardVisibilitySubscription;
   bool _keyboardVisible = false;
@@ -723,7 +731,22 @@ class QuillRawEditorState extends EditorState
     }
   }
 
+  Key _keyForLine(Line line) => _lineKeys.putIfAbsent(line, GlobalKey.new);
+
+  void _pruneLineKeys(Document doc) {
+    final liveLines = <Line>{};
+    for (final node in doc.root.children) {
+      if (node is Line) {
+        liveLines.add(node);
+      } else if (node is Block) {
+        liveLines.addAll(node.children.cast<Line>());
+      }
+    }
+    _lineKeys.removeWhere((line, _) => !liveLines.contains(line));
+  }
+
   List<Widget> _buildChildren(Document doc, BuildContext context) {
+    _pruneLineKeys(doc);
     final result = <Widget>[];
     final indentLevelCounts = <int, int>{};
     // this need for several ordered list in document
@@ -752,6 +775,7 @@ class QuillRawEditorState extends EditorState
         );
         result.add(
           Directionality(
+            key: _keyForLine(node),
             textDirection: nodeTextDirection,
             child: editableTextLine,
           ),
@@ -760,6 +784,7 @@ class QuillRawEditorState extends EditorState
         final editableTextBlock = EditableTextBlock(
           block: node,
           controller: controller,
+          lineKeyFor: _keyForLine,
           customLeadingBlockBuilder: widget.config.customLeadingBuilder,
           showCodeBlockLineNumbers: widget.config.showCodeBlockLineNumbers,
           textDirection: nodeTextDirection,
@@ -1161,6 +1186,7 @@ class QuillRawEditorState extends EditorState
       composingRange.removeListener(_onComposingRangeChanged);
     }
     _cursorCont.dispose();
+    _lineKeys.clear();
     if (_clipboardStatus != null) {
       _clipboardStatus!
         ..removeListener(_onChangedClipboardStatus)

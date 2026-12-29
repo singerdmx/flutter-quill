@@ -59,6 +59,7 @@ class EditableTextBlock extends StatelessWidget {
   const EditableTextBlock({
     required this.block,
     required this.controller,
+    required this.lineKeyFor,
     required this.textDirection,
     required this.scrollBottomInset,
     required this.horizontalSpacing,
@@ -91,6 +92,7 @@ class EditableTextBlock extends StatelessWidget {
 
   final Block block;
   final QuillController controller;
+  final Key Function(Line line) lineKeyFor;
   final TextDirection textDirection;
   final double scrollBottomInset;
   final HorizontalSpacing horizontalSpacing;
@@ -242,6 +244,7 @@ class EditableTextBlock extends StatelessWidget {
       final nodeTextDirection = getDirectionOfNode(line, textDirection);
       children.add(
         Directionality(
+          key: lineKeyFor(line),
           textDirection: nodeTextDirection,
           child: editableTextLine,
         ),
