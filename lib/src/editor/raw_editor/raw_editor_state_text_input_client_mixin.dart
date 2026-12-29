@@ -181,22 +181,36 @@ mixin RawEditorStateTextInputClientMixin on EditorState
     // with the last known remote value.
     // It is important to prevent excessive remote updates as it can cause
     // race conditions.
-    final composingRange = _lastKnownRemoteTextEditingValue!.composing;
+    final previous = _lastKnownRemoteTextEditingValue!;
+    final composingRange = previous.composing;
     final actualValue = value.copyWith(
       // Ignore last known composing range if it exceeds current text length.
       composing: composingRange.end > value.text.length ? null : composingRange,
     );
 
-    if (actualValue == _lastKnownRemoteTextEditingValue) {
+    if (actualValue == previous) {
       return;
     }
 
-    _lastKnownRemoteTextEditingValue = actualValue;
-    _textInputConnection!.setEditingState(
-      // Set composing to (-1, -1), otherwise an exception will be thrown if
-      // the values are different.
-      actualValue.copyWith(composing: const TextRange(start: -1, end: -1)),
-    );
+    // On iOS, clearing marked text during a caret move can end conversion
+    // before the keyboard commits it. Never reuse the range across a text edit.
+    final isIOS = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+    final selection = value.selection;
+    final keepMarkedText =
+        isIOS &&
+        value.text == previous.text &&
+        previous.isComposingRangeValid &&
+        !composingRange.isCollapsed &&
+        selection.isCollapsed &&
+        selection.extentOffset >= composingRange.start &&
+        selection.extentOffset <= composingRange.end;
+    final outgoing = keepMarkedText
+        ? actualValue
+        : actualValue.copyWith(composing: TextRange.empty);
+
+    // Don't resurrect a cleared iOS range if the caret moves back into it.
+    _lastKnownRemoteTextEditingValue = isIOS ? outgoing : actualValue;
+    _textInputConnection!.setEditingState(outgoing);
   }
 
   // Start TextInputClient implementation
