@@ -16,6 +16,9 @@ jobs:
       - name: Set up Flutter 
         uses: subosito/flutter-action@v2
         with:
+          # Pinned to the minimum supported version.
+          # Flutter 3.50 needs newer Android build tools than the example uses.
+          flutter-version: 3.44.1
           channel: stable
           cache: true
 
@@ -60,6 +63,7 @@ jobs:
       - name: Set up Flutter 
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.44.1
           channel: stable
           cache: true
 
@@ -90,6 +94,7 @@ jobs:
       - name: Set up Flutter 
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.44.1
           channel: stable
           cache: true
 
