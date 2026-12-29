@@ -415,6 +415,9 @@ class AutoFormatMultipleLinksRule extends InsertRule {
     // Only format when inserting text.
     if (data is! String) return null;
 
+    // The replaced text is deleted after the insertion.
+    final replacedLength = len ?? 0;
+
     // Get current text.
     final entireText = document.toPlainText();
 
@@ -433,7 +436,7 @@ class AutoFormatMultipleLinksRule extends InsertRule {
     // Get word after insertion.
     final rightWordPart = entireText
         // Keep all text after insertion.
-        .substring(index)
+        .substring(index + replacedLength)
         // Keep first paragraph.
         .split('\n')
         .first
@@ -454,7 +457,7 @@ class AutoFormatMultipleLinksRule extends InsertRule {
     // Build base delta.
     // The base delta is a simple insertion delta.
     final baseDelta = Delta()
-      ..retain(index)
+      ..retain(index + replacedLength)
       ..insert(data);
 
     // Get unchanged text length.
@@ -463,6 +466,21 @@ class AutoFormatMultipleLinksRule extends InsertRule {
     // Create formatter delta.
     // The formatter delta will only include links formatting when needed.
     final formatterDelta = Delta()..retain(unmodifiedLength);
+
+    var position = 0;
+    void format(int length, Map<String, dynamic> attributes) {
+      final end = position + length;
+      if (position <= leftWordPart.length && end > leftWordPart.length) {
+        // Skip the replaced text, it is between the left word and the data.
+        formatterDelta
+          ..retain(leftWordPart.length - position, attributes)
+          ..retain(replacedLength)
+          ..retain(end - leftWordPart.length, attributes);
+      } else {
+        formatterDelta.retain(length, attributes);
+      }
+      position = end;
+    }
 
     var previousLinkEndRelativeIndex = 0;
     for (final match in matches) {
@@ -475,9 +493,8 @@ class AutoFormatMultipleLinksRule extends InsertRule {
 
       // Keep the leading segment of text and add link with its proper
       // attribute.
-      formatterDelta
-        ..retain(separationLength, Attribute.link.toJson())
-        ..retain(link.length, LinkAttribute(link).toJson());
+      format(separationLength, Attribute.link.toJson());
+      format(link.length, LinkAttribute(link).toJson());
 
       // Update reference index.
       previousLinkEndRelativeIndex = match.end;
@@ -487,7 +504,7 @@ class AutoFormatMultipleLinksRule extends InsertRule {
     final remainingLength = affectedWords.length - previousLinkEndRelativeIndex;
 
     // Remove links from remaining non-link text.
-    formatterDelta.retain(remainingLength, Attribute.link.toJson());
+    format(remainingLength, Attribute.link.toJson());
 
     // Build and return resulting change delta.
     return baseDelta.compose(formatterDelta);

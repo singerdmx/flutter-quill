@@ -230,6 +230,30 @@ void main() {
       expect(controller.document.toDelta(), Delta()..insert('\n'));
     });
 
+    test('replaceText replaces a link with plain text', () {
+      const link = 'https://www.google.com/';
+      controller
+        ..replaceText(0, 4, link, null)
+        ..replaceText(0, link.length, 'google', null);
+
+      expect(controller.document.toPlainText(), 'google\n');
+    });
+
+    test('replaceText replaces plain text with a link', () {
+      const link = 'https://dart.dev/';
+      controller
+        ..replaceText(0, 4, 'see hello now', null)
+        ..replaceText(4, 5, link, null);
+
+      expect(
+        controller.document.toDelta(),
+        Delta()
+          ..insert('see ')
+          ..insert(link, {'link': link})
+          ..insert(' now\n'),
+      );
+    });
+
     test('replaceText', () {
       var listenerCalled = false;
       controller
