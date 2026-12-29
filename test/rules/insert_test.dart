@@ -385,6 +385,43 @@ void main() {
       }
     });
 
+    test('Ignores the replaced text', () {
+      const link = 'https://www.google.com/';
+      final document = Document.fromDelta(
+        Delta()
+          ..insert(link, {'link': link})
+          ..insert('\n'),
+      );
+
+      expect(rule.apply(document, 0, data: 'google', len: link.length), null);
+    });
+
+    test('Insert link after the replaced text', () {
+      final document = Document.fromDelta(Delta()..insert('see hello now\n'));
+
+      expect(
+        rule.apply(document, 4, data: 'https://dart.dev/', len: 5),
+        Delta()
+          ..retain(9)
+          ..insert('https://dart.dev/', {'link': 'https://dart.dev/'}),
+      );
+    });
+
+    test('Replace text inside a link', () {
+      final document = Document.fromDelta(
+        Delta()..insert('see https://dart.dev/old/page now\n'),
+      )..replace(21, 3, 'new');
+
+      const link = 'https://dart.dev/new/page';
+      expect(
+        document.toDelta(),
+        Delta()
+          ..insert('see ')
+          ..insert(link, {'link': link})
+          ..insert(' now\n'),
+      );
+    });
+
     // TODO: Write tests for the bug fix: https://github.com/singerdmx/flutter-quill/issues/1432
   });
 }
