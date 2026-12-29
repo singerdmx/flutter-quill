@@ -3637,6 +3637,121 @@ void main() {
       }
     }, variant: platforms);
   });
+
+  group('2545 - Custom checkbox builder preserves widget state', () {
+    testWidgets('keeps checkbox state when a checklist item is toggled', (
+      tester,
+    ) async {
+      _checkboxInitCount = 0;
+      final controller = QuillController(
+        document: Document.fromJson(const [
+          {'insert': 'one'},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked'},
+          },
+          {'insert': 'two'},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked'},
+          },
+          {'insert': 'three'},
+          {
+            'insert': '\n',
+            'attributes': {'list': 'unchecked'},
+          },
+        ]),
+        selection: const TextSelection.collapsed(offset: 0),
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        QuillTestApp.withScaffold(
+          QuillEditor.basic(
+            controller: controller,
+            config: QuillEditorConfig(
+              customStyles: DefaultStyles(
+                lists: DefaultListBlockStyle(
+                  const TextStyle(color: Colors.red),
+                  HorizontalSpacing.zero,
+                  const VerticalSpacing(4, 4),
+                  const VerticalSpacing(4, 4),
+                  null,
+                  _CountingCheckboxBuilder(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(_checkboxInitCount, 3);
+      expect(find.text('checkbox-1'), findsOneWidget);
+      expect(find.text('checkbox-2'), findsOneWidget);
+      expect(find.text('checkbox-3'), findsOneWidget);
+
+      await tester.tap(find.text('checkbox-2'));
+      await tester.pumpAndSettle();
+
+      expect(
+        controller.document.toDelta().toList()[3].attributes?['list'],
+        'checked',
+      );
+      expect(_checkboxInitCount, 3);
+      expect(find.text('checkbox-1'), findsOneWidget);
+      expect(find.text('checkbox-2'), findsOneWidget);
+      expect(find.text('checkbox-3'), findsOneWidget);
+
+      await tester.tap(find.text('checkbox-2'));
+      await tester.pumpAndSettle();
+
+      expect(_checkboxInitCount, 3);
+      expect(find.text('checkbox-1'), findsOneWidget);
+      expect(find.text('checkbox-2'), findsOneWidget);
+      expect(find.text('checkbox-3'), findsOneWidget);
+    });
+  });
+}
+
+int _checkboxInitCount = 0;
+
+class _CountingCheckboxBuilder extends QuillCheckboxBuilder {
+  @override
+  Widget build({
+    required BuildContext context,
+    required bool isChecked,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return GestureDetector(
+      onTap: () => onChanged(!isChecked),
+      child: const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4),
+        child: _CheckboxCountLabel(),
+      ),
+    );
+  }
+}
+
+class _CheckboxCountLabel extends StatefulWidget {
+  const _CheckboxCountLabel();
+
+  @override
+  State<_CheckboxCountLabel> createState() => _CheckboxCountLabelState();
+}
+
+class _CheckboxCountLabelState extends State<_CheckboxCountLabel> {
+  late final int _id;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkboxInitCount++;
+    _id = _checkboxInitCount;
+  }
+
+  @override
+  Widget build(BuildContext context) => Text('checkbox-$_id');
 }
 
 /// Builds and shows a focused [QuillEditor] for [documentJson], without a

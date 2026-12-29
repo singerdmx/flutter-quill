@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Fixed a custom checkbox builder (`QuillCheckboxBuilder`) losing widget state when a checklist item is checked or unchecked. The editor now keeps each line on the same element when checking an item splits or merges list blocks ([#2545](https://github.com/singerdmx/flutter-quill/issues/2545)).
 - Fixed the caret landing in the wrong place after a paste.
 - Fixed a failed assertion when `QuillController.replaceText` inserts an empty `Delta`, as when pasted HTML converts to nothing.
 - Fixed the selection menu staying open after a paste or an undo while no on-screen keyboard is showing. **Paste** now closes the menu as soon as it is tapped ([#2401](https://github.com/singerdmx/flutter-quill/issues/2401)).
