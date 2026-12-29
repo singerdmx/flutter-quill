@@ -445,22 +445,30 @@ class EditorTextSelectionOverlay {
   /// Builds the handles by inserting them into the [context]'s overlay.
   void showHandles() {
     assert(_handles == null);
-    _handles = <OverlayEntry>[
-      OverlayEntry(
-        builder: (context) =>
-            _buildHandle(context, _TextSelectionHandlePosition.start),
-      ),
-      OverlayEntry(
-        builder: (context) =>
-            _buildHandle(context, _TextSelectionHandlePosition.end),
-      ),
-    ];
-
-    Overlay.of(
+    final overlay = Overlay.of(
       context,
       rootOverlay: true,
       debugRequiredFor: debugRequiredFor,
-    ).insertAll(_handles!);
+    );
+    // The overlay is above the themes that surround the editor.
+    final capturedThemes = InheritedTheme.capture(
+      from: context,
+      to: overlay.context,
+    );
+    _handles = <OverlayEntry>[
+      OverlayEntry(
+        builder: (context) => capturedThemes.wrap(
+          _buildHandle(context, _TextSelectionHandlePosition.start),
+        ),
+      ),
+      OverlayEntry(
+        builder: (context) => capturedThemes.wrap(
+          _buildHandle(context, _TextSelectionHandlePosition.end),
+        ),
+      ),
+    ];
+
+    overlay.insertAll(_handles!);
   }
 
   /// Causes the overlay to update its rendering.
