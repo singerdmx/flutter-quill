@@ -32,10 +32,11 @@ TextSelection localSelection(Node node, TextSelection selection, fromParent) {
 /// of that line.
 Offset getMagnifierPointOnLine(RenderEditor editor, Offset selectionPoint) {
   final position = editor.getPositionForOffset(selectionPoint);
-  final caretBottom = editor
-      .getEndpointsForSelection(TextSelection.fromPosition(position))
-      .first
-      .point;
+  final endpoints = editor.getEndpointsForSelection(
+    TextSelection.fromPosition(position),
+  );
+  if (endpoints.isEmpty) return selectionPoint;
+  final caretBottom = endpoints.first.point;
   final lineMiddleY = caretBottom.dy - editor.preferredLineHeight(position) / 2;
   final lineEnds = _getLineEnds(editor, position, lineMiddleY);
   // An empty line has no ends to keep the point between, so the point is at
@@ -571,11 +572,12 @@ class _TextSelectionHandleOverlayState
 
   /// Returns the middle of the line at this handle's end of the selection, in
   /// global coordinates, and the height of that line.
-  ({Offset middle, double height}) _getLineAtHandle() {
+  ({Offset middle, double height})? _getLineAtHandle() {
     final isStart = widget.position == _TextSelectionHandlePosition.start;
     final endpoints = widget.renderObject.getEndpointsForSelection(
       widget.selection,
     );
+    if (endpoints.isEmpty) return null;
     final caretBottom = (isStart ? endpoints.first : endpoints.last).point;
     final lineHeight = widget.renderObject.preferredLineHeight(
       TextPosition(
@@ -595,9 +597,10 @@ class _TextSelectionHandleOverlayState
   }
 
   void _handleDragStart(DragStartDetails details) {
+    final line = _getLineAtHandle();
+    if (line == null) return;
     _lineMiddleFromTouch =
-        _getLineAtHandle().middle -
-        (_firstTouchPosition ?? details.globalPosition);
+        line.middle - (_firstTouchPosition ?? details.globalPosition);
     widget.dragOffsetNotifier?.value = _getSelectionPoint(
       details.globalPosition,
     );
@@ -620,9 +623,10 @@ class _TextSelectionHandleOverlayState
   /// Between a tall line, such as a heading or an image, and a line of text,
   /// the point needs no more movement past the edge of the current line than
   /// between two lines of text.
-  Offset _getSelectionPoint(Offset touchPosition) {
-    final movedLineMiddle = touchPosition + _lineMiddleFromTouch;
+  Offset? _getSelectionPoint(Offset touchPosition) {
     final currentLine = _getLineAtHandle();
+    if (currentLine == null) return null;
+    final movedLineMiddle = touchPosition + _lineMiddleFromTouch;
     final renderObject = widget.renderObject;
     final reachedLineHeight = renderObject.preferredLineHeight(
       renderObject.getPositionForOffset(movedLineMiddle),
@@ -638,6 +642,7 @@ class _TextSelectionHandleOverlayState
 
   void _handleDragUpdate(DragUpdateDetails details) {
     final selectionPoint = _getSelectionPoint(details.globalPosition);
+    if (selectionPoint == null) return;
     widget.dragOffsetNotifier?.value = selectionPoint;
     final position = widget.renderObject.getPositionForOffset(selectionPoint);
     if (widget.selection.isCollapsed) {

@@ -893,9 +893,23 @@ class RenderEditor extends RenderEditableContainerBox
 
   // returns offset relative to this at which the caret will be painted
   // given a global TextPosition
+  int _clampLocalOffset(
+    RenderEditableBox child,
+    int globalOffset, {
+    bool useDocumentOffset = false,
+  }) {
+    final base =
+        useDocumentOffset ? child.container.documentOffset : child.container.offset;
+    final maxOffset = math.max(0, child.container.length - 1);
+    return (globalOffset - base).clamp(0, maxOffset);
+  }
+
   Offset _getOffsetForCaret(TextPosition position) {
     final child = childAtPosition(position);
-    final childPosition = child.globalToLocalPosition(position);
+    final childPosition = TextPosition(
+      offset: _clampLocalOffset(child, position.offset, useDocumentOffset: true),
+      affinity: position.affinity,
+    );
     final boxParentData = child.parentData as BoxParentData;
     final localOffsetForCaret = child.getOffsetForCaret(childPosition);
     return boxParentData.offset + localOffsetForCaret;
@@ -986,83 +1000,68 @@ class RenderEditor extends RenderEditableContainerBox
   List<TextSelectionPoint> getEndpointsForSelection(
     TextSelection textSelection,
   ) {
+    if (firstChild == null || !textSelection.isValid) {
+      return const <TextSelectionPoint>[];
+    }
+    final maxOffset = math.max(0, container.length - 1);
+    textSelection = textSelection.copyWith(
+      baseOffset: textSelection.baseOffset.clamp(0, maxOffset),
+      extentOffset: textSelection.extentOffset.clamp(0, maxOffset),
+    );
     if (textSelection.isCollapsed) {
-      final child = childAtPosition(textSelection.extent);
-      final localPosition = TextPosition(
-        offset: textSelection.extentOffset - child.container.offset,
-        affinity: textSelection.affinity,
+      final child = _matchingChildAtPosition(textSelection.extent);
+      if (child == null) return const <TextSelectionPoint>[];
+      final point = child.getBaseEndpointForSelection(
+        localSelection(child.container, textSelection, true),
       );
-      final localOffset = child.getOffsetForCaret(localPosition);
-      final parentData = child.parentData as BoxParentData;
+      if (point == null) return const <TextSelectionPoint>[];
       return <TextSelectionPoint>[
         TextSelectionPoint(
-          Offset(0, child.preferredLineHeight(localPosition)) +
-              localOffset +
-              parentData.offset,
-          null,
+          point.point + (child.parentData as BoxParentData).offset,
+          point.direction,
         ),
       ];
     }
 
-    final baseNode = _container.queryChild(textSelection.start, false).node;
+    final baseChild = _matchingChildAtPosition(
+      TextPosition(offset: textSelection.start),
+    );
+    if (baseChild == null) return const <TextSelectionPoint>[];
 
-    var baseChild = firstChild;
-    while (baseChild != null) {
-      if (baseChild.container == baseNode) {
-        break;
-      }
-      baseChild = childAfter(baseChild);
-    }
-    assert(baseChild != null);
-
-    final baseParentData = baseChild!.parentData as BoxParentData;
+    final baseParentData = baseChild.parentData as BoxParentData;
     final baseSelection = localSelection(
       baseChild.container,
       textSelection,
       true,
     );
-    var basePoint = baseChild.getBaseEndpointForSelection(baseSelection);
-    basePoint = TextSelectionPoint(
+    final basePoint = baseChild.getBaseEndpointForSelection(baseSelection);
+    if (basePoint == null) return const <TextSelectionPoint>[];
+    final globalBasePoint = TextSelectionPoint(
       basePoint.point + baseParentData.offset,
       basePoint.direction,
     );
 
-    final extentNode = _container.queryChild(textSelection.end, false).node;
-    RenderEditableBox? extentChild = baseChild;
+    final extentChild = _matchingChildAtPosition(
+      TextPosition(offset: textSelection.end),
+    );
+    if (extentChild == null) return const <TextSelectionPoint>[];
 
-    /// Trap shortening the text of a link which can cause selection to extend off end of line
-    if (extentNode == null) {
-      while (true) {
-        final next = childAfter(extentChild);
-        if (next == null) {
-          break;
-        }
-      }
-    } else {
-      while (extentChild != null) {
-        if (extentChild.container == extentNode) {
-          break;
-        }
-        extentChild = childAfter(extentChild);
-      }
-    }
-    assert(extentChild != null);
-
-    final extentParentData = extentChild!.parentData as BoxParentData;
+    final extentParentData = extentChild.parentData as BoxParentData;
     final extentSelection = localSelection(
       extentChild.container,
       textSelection,
       true,
     );
-    var extentPoint = extentChild.getExtentEndpointForSelection(
+    final extentPoint = extentChild.getExtentEndpointForSelection(
       extentSelection,
     );
-    extentPoint = TextSelectionPoint(
+    if (extentPoint == null) return const <TextSelectionPoint>[];
+    final globalExtentPoint = TextSelectionPoint(
       extentPoint.point + extentParentData.offset,
       extentPoint.direction,
     );
 
-    return <TextSelectionPoint>[basePoint, extentPoint];
+    return <TextSelectionPoint>[globalBasePoint, globalExtentPoint];
   }
 
   Offset? _lastTapDownPosition;
@@ -1193,7 +1192,7 @@ class RenderEditor extends RenderEditableContainerBox
     final child = childAtPosition(position);
     final nodeOffset = child.container.offset;
     final localPosition = TextPosition(
-      offset: position.offset - nodeOffset,
+      offset: _clampLocalOffset(child, position.offset),
       affinity: position.affinity,
     );
     final localWord = child.getWordBoundary(localPosition);
@@ -1358,12 +1357,14 @@ class RenderEditor extends RenderEditableContainerBox
     }
     defaultPaint(context, offset);
     final visibleRect = _getVisibleRect();
-    _updateSelectionExtentsVisibility(visibleRect);
-    _paintHandleLayers(
-      context,
-      getEndpointsForSelection(selection),
-      visibleRect,
-    );
+    final endpoints = getEndpointsForSelection(selection);
+    if (endpoints.isNotEmpty) {
+      _updateSelectionExtentsVisibility(visibleRect);
+      _paintHandleLayers(context, endpoints, visibleRect);
+    } else {
+      _selectionStartInViewport.value = false;
+      _selectionEndInViewport.value = false;
+    }
 
     if (_hasFocus &&
         _cursorController.show.value &&
@@ -1385,6 +1386,7 @@ class RenderEditor extends RenderEditableContainerBox
     List<TextSelectionPoint> endpoints,
     Rect visibleRect,
   ) {
+    if (endpoints.isEmpty) return;
     var startPoint = endpoints[0].point;
     startPoint = Offset(
       startPoint.dx.clamp(visibleRect.left, visibleRect.right),
@@ -1415,14 +1417,16 @@ class RenderEditor extends RenderEditableContainerBox
 
   @override
   double preferredLineHeight(TextPosition position) {
+    if (firstChild == null) return 0;
     final child = childAtPosition(position);
     return child.preferredLineHeight(
-      TextPosition(offset: position.offset - child.container.offset),
+      TextPosition(offset: _clampLocalOffset(child, position.offset)),
     );
   }
 
   @override
   TextPosition getPositionForOffset(Offset offset) {
+    if (firstChild == null) return const TextPosition(offset: 0);
     final local = globalToLocal(offset);
     final child = childAtOffset(local);
 
@@ -1463,6 +1467,9 @@ class RenderEditor extends RenderEditableContainerBox
     // adjust the dy value by the height of the line. We also add a small margin
     // so that the caret is not too close to the edge of the viewport.
     final endpoints = getEndpointsForSelection(selection);
+    if (endpoints.isEmpty) {
+      return null;
+    }
 
     // when we drag the right handle, we should get the last point
     TextSelectionPoint endpoint;
@@ -1486,7 +1493,11 @@ class RenderEditor extends RenderEditableContainerBox
         endpoint.point.dy -
         child.preferredLineHeight(
           TextPosition(
-            offset: selection.extentOffset - child.container.documentOffset,
+            offset: _clampLocalOffset(
+              child,
+              selection.extentOffset,
+              useDocumentOffset: true,
+            ),
           ),
         ) -
         kMargin +
@@ -1509,6 +1520,7 @@ class RenderEditor extends RenderEditableContainerBox
 
   @override
   Rect getLocalRectForCaret(TextPosition position) {
+    if (firstChild == null) return Rect.zero;
     final targetChild = childAtPosition(position);
     final localPosition = targetChild.globalToLocalPosition(position);
 
@@ -1674,7 +1686,7 @@ class RenderEditor extends RenderEditableContainerBox
     final child = childAtPosition(position);
     final nodeOffset = child.container.offset;
     final localPosition = TextPosition(
-      offset: position.offset - nodeOffset,
+      offset: _clampLocalOffset(child, position.offset),
       affinity: position.affinity,
     );
     final localLineRange = child.getLineBoundary(localPosition);
@@ -1690,7 +1702,7 @@ class RenderEditor extends RenderEditableContainerBox
     final child = childAtPosition(position);
     final nodeOffset = child.container.offset;
     final localPosition = TextPosition(
-      offset: position.offset - nodeOffset,
+      offset: _clampLocalOffset(child, position.offset),
       affinity: position.affinity,
     );
     final localWord = child.getWordBoundary(localPosition);
@@ -1717,7 +1729,7 @@ class RenderEditor extends RenderEditableContainerBox
   TextPosition getTextPositionAbove(TextPosition position) {
     final child = childAtPosition(position);
     final localPosition = TextPosition(
-      offset: position.offset - child.container.documentOffset,
+      offset: _clampLocalOffset(child, position.offset, useDocumentOffset: true),
     );
 
     var newPosition = child.getPositionAbove(localPosition);
@@ -1756,7 +1768,7 @@ class RenderEditor extends RenderEditableContainerBox
   TextPosition getTextPositionBelow(TextPosition position) {
     final child = childAtPosition(position);
     final localPosition = TextPosition(
-      offset: position.offset - child.container.documentOffset,
+      offset: _clampLocalOffset(child, position.offset, useDocumentOffset: true),
     );
 
     var newPosition = child.getPositionBelow(localPosition);
@@ -1898,27 +1910,44 @@ class RenderEditableContainerBox extends RenderBox
     assert(_resolvedPadding!.isNonNegative);
   }
 
-  RenderEditableBox childAtPosition(TextPosition position) {
-    assert(firstChild != null);
-    final targetNode = container.queryChild(position.offset, false).node;
+  RenderEditableBox? _matchingChildAtPosition(TextPosition position) {
+    if (firstChild == null || container.length == 0) return null;
+    final offset = position.offset.clamp(0, container.length - 1);
+    final target = container.queryChild(offset, false).node;
+    var child = firstChild;
+    while (child != null) {
+      if (identical(child.container, target) && child.hasSize) return child;
+      child = childAfter(child);
+    }
+    return null;
+  }
 
-    var targetChild = firstChild;
-    while (targetChild != null) {
-      if (targetChild.container == targetNode) {
-        break;
+  RenderEditableBox childAtPosition(TextPosition position) {
+    final exact = _matchingChildAtPosition(position);
+    if (exact != null) return exact;
+
+    // The document may have changed before its render children are rebuilt.
+    // For mandatory geometry APIs, pick the nearest surviving child range,
+    // not an unrelated first or last line. Selection endpoints use exact
+    // matches only and are skipped while layout is stale.
+    final offset = position.offset.clamp(0, math.max(0, container.length - 1));
+    RenderEditableBox? nearest;
+    num distance = 0x7fffffff;
+    var child = firstChild;
+    while (child != null) {
+      final node = child.container;
+      if (identical(node.parent, container) && node.length > 0) {
+        final start = node.offset;
+        final end = start + node.length - 1;
+        final gap = (offset - offset.clamp(start, end)).abs();
+        if (gap < distance) {
+          distance = gap;
+          nearest = child;
+        }
       }
-      final newChild = childAfter(targetChild);
-      if (newChild == null) {
-        //  At start of document fails to find the position
-        targetChild = childAtOffset(const Offset(0, 0));
-        break;
-      }
-      targetChild = newChild;
+      child = childAfter(child);
     }
-    if (targetChild == null) {
-      throw 'targetChild should not be null';
-    }
-    return targetChild;
+    return nearest ?? (throw StateError('RenderEditor has no matching child'));
   }
 
   void _markNeedsPaddingResolution() {

@@ -3636,6 +3636,168 @@ void main() {
         );
       }
     }, variant: platforms);
+
+    group(
+      '2808 - RenderEditor selection geometry handles invalid and stale offsets safely',
+      () {
+        testWidgets(
+          'returns empty endpoints for invalid sentinel and clamps stale oversized offsets',
+          (tester) async {
+            final controller = await _pumpEditor(tester, const [
+              {'insert': 'First paragraph\n\nLast paragraph\n'},
+            ]);
+            final renderEditor = _getRenderEditor(tester);
+
+            // Invalid selection sentinel (-1) must produce no endpoints.
+            expect(
+              renderEditor.getEndpointsForSelection(
+                const TextSelection.collapsed(offset: -1),
+              ),
+              isEmpty,
+            );
+
+            // Valid normal and empty-line selections still produce endpoints.
+            expect(
+              renderEditor.getEndpointsForSelection(
+                const TextSelection.collapsed(offset: 5),
+              ),
+              hasLength(1),
+            );
+            expect(
+              renderEditor.getEndpointsForSelection(
+                const TextSelection.collapsed(offset: 16),
+              ),
+              hasLength(1),
+            );
+            expect(
+              renderEditor.getEndpointsForSelection(
+                const TextSelection(baseOffset: 0, extentOffset: 20),
+              ),
+              hasLength(2),
+            );
+
+            // Stale oversized offset matches clamped selection at document end - 1.
+            final staleEndpoints = renderEditor.getEndpointsForSelection(
+              const TextSelection(baseOffset: 0, extentOffset: 999),
+            );
+            final validEndpoints = renderEditor.getEndpointsForSelection(
+              TextSelection(
+                baseOffset: 0,
+                extentOffset: controller.document.length - 1,
+              ),
+            );
+            expect(
+              staleEndpoints.map((point) => point.point),
+              orderedEquals(validEndpoints.map((point) => point.point)),
+            );
+
+            expect(
+              () => renderEditor.preferredLineHeight(
+                const TextPosition(offset: -10),
+              ),
+              returnsNormally,
+            );
+            expect(
+              () => renderEditor.getTextPositionAbove(
+                const TextPosition(offset: -5),
+              ),
+              returnsNormally,
+            );
+            expect(
+              () => renderEditor.getTextPositionBelow(
+                const TextPosition(offset: 999),
+              ),
+              returnsNormally,
+            );
+            final lineBox = renderEditor.childAtPosition(
+              const TextPosition(offset: -84),
+            );
+            expect(
+              lineBox
+                  .globalToLocalPosition(const TextPosition(offset: -84))
+                  .offset,
+              0,
+            );
+            expect(
+              () => lineBox.getLocalRectForCaret(
+                const TextPosition(offset: -8),
+              ),
+              returnsNormally,
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+
+        testWidgets('painting selection across an empty line does not throw', (
+          tester,
+        ) async {
+          final controller = await _pumpEditor(tester, const [
+            {'insert': 'First\n\nSecond\n'},
+          ]);
+          controller.updateSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 10),
+            ChangeSource.local,
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+
+          controller.updateSelection(
+            const TextSelection.collapsed(offset: 6),
+            ChangeSource.local,
+          );
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+        });
+
+        testWidgets(
+          'selection waits for newly inserted list line to be laid out',
+          (tester) async {
+            final controller = await _pumpEditor(tester, const [
+              {'insert': 'First'},
+              {
+                'insert': '\n',
+                'attributes': {'list': 'bullet'},
+              },
+              {'insert': 'Second'},
+              {
+                'insert': '\n',
+                'attributes': {'list': 'bullet'},
+              },
+            ]);
+            final renderEditor = _getRenderEditor(tester);
+            expect(
+              renderEditor.getEndpointsForSelection(
+                const TextSelection(baseOffset: 0, extentOffset: 8),
+              ),
+              hasLength(2),
+            );
+
+            // Add a new list line without pumping the editor rebuild.
+            controller.replaceText(
+              3,
+              0,
+              '\n',
+              const TextSelection.collapsed(offset: 4),
+            );
+            const expanded = TextSelection(baseOffset: 0, extentOffset: 4);
+            const collapsed = TextSelection.collapsed(offset: 4);
+            expect(renderEditor.getEndpointsForSelection(expanded), isEmpty);
+            expect(renderEditor.getEndpointsForSelection(collapsed), isEmpty);
+
+            await tester.pump();
+            expect(
+              renderEditor.getEndpointsForSelection(expanded),
+              hasLength(2),
+            );
+            expect(
+              renderEditor.getEndpointsForSelection(collapsed),
+              hasLength(1),
+            );
+            expect(tester.takeException(), isNull);
+          },
+        );
+      },
+    );
   });
 }
 

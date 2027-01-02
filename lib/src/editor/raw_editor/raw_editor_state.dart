@@ -312,9 +312,14 @@ class QuillRawEditorState extends EditorState
       );
     }
 
-    final glyphHeights = _getGlyphHeights();
     final selection = textEditingValue.selection;
     final points = renderEditor.getEndpointsForSelection(selection);
+    if (points.isEmpty) {
+      return TextSelectionToolbarAnchors(
+        primaryAnchor: renderEditor.size.center(Offset.zero),
+      );
+    }
+    final glyphHeights = _getGlyphHeights();
     // The same rectangle as in TextSelectionToolbarAnchors.fromSelection. Here
     // it is in the coordinates of the editor.
     final isMultiline =

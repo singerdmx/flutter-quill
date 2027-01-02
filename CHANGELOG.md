@@ -33,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - On Android and iOS, the context menu now hides while the editor or a scroll view around it scrolls, as in a `TextField`. For a scroll view around the editor, this needs a `ScrollNotificationObserver`, such as the one in a `Scaffold`.
 - Removed Cut and Copy from the context menu of a caret, where they emptied the clipboard. `QuillController.clipboardSelection` now does nothing without a selection.
 - Fixed End stopping inside a line with text in both directions, and Home and End causing an error on an empty line. `RenderEditor.selectLineAtPosition` now selects the whole line.
+- Fixed `RenderEditor`, `RenderEditableTextBlock`, and `RenderEditableTextLine` selection geometry throwing or falling back to unrelated lines on invalid selection sentinels, stale or oversized document offsets, empty lines, and newly inserted lines before layout ([#2808](https://github.com/singerdmx/flutter-quill/issues/2808)).
 - Fixed the context menu staying in place when the layout moves the editor, and its position in a scaled editor.
 - A right click now opens the context menu at the pointer, as in a `TextField`, and a second right click moves it. The new `RenderEditor.handleSecondaryTapDown` records the place of the click.
 - On macOS and iOS, a right click outside the selection now selects the word under the pointer, as in a `TextField`.

@@ -1083,19 +1083,34 @@ class RenderEditableTextLine extends RenderEditableBox {
     return _getEndpointForSelection(textSelection, false);
   }
 
+  TextPosition _clampLinePosition(TextPosition position) {
+    final maxOffset = math.max(0, line.length - 1);
+    final clamped = position.offset.clamp(0, maxOffset);
+    if (clamped == position.offset) return position;
+    return TextPosition(offset: clamped, affinity: position.affinity);
+  }
+
   TextSelectionPoint _getEndpointForSelection(
     TextSelection textSelection,
     bool first,
   ) {
     if (textSelection.isCollapsed) {
+      final extent = _clampLinePosition(textSelection.extent);
       return TextSelectionPoint(
-        Offset(0, preferredLineHeight(textSelection.extent)) +
-            getOffsetForCaret(textSelection.extent),
+        Offset(0, preferredLineHeight(extent)) + getOffsetForCaret(extent),
         null,
       );
     }
     final boxes = _getBoxes(textSelection);
-    assert(boxes.isNotEmpty);
+    if (boxes.isEmpty) {
+      final fallback = _clampLinePosition(
+        first ? textSelection.base : textSelection.extent,
+      );
+      return TextSelectionPoint(
+        Offset(0, preferredLineHeight(fallback)) + getOffsetForCaret(fallback),
+        null,
+      );
+    }
     final targetBox = first ? boxes.first : boxes.last;
     return TextSelectionPoint(
       Offset(first ? targetBox.start : targetBox.end, targetBox.bottom),
@@ -1157,7 +1172,8 @@ class RenderEditableTextLine extends RenderEditableBox {
 
   @override
   Offset getOffsetForCaret(TextPosition position) {
-    return _body!.getOffsetForCaret(position, _caretPrototype) +
+    final clamped = _clampLinePosition(position);
+    return _body!.getOffsetForCaret(clamped, _caretPrototype) +
         (_body!.parentData as BoxParentData).offset;
   }
 
@@ -1186,10 +1202,11 @@ class RenderEditableTextLine extends RenderEditableBox {
   bool get isRepaintBoundary => true;
 
   TextPosition? _getPosition(TextPosition textPosition, double dyScale) {
-    assert(textPosition.offset < line.length);
+    if (line.length <= 0) return null;
+    final clamped = _clampLinePosition(textPosition);
     final offset = getOffsetForCaret(
-      textPosition,
-    ).translate(0, dyScale * preferredLineHeight(textPosition));
+      clamped,
+    ).translate(0, dyScale * preferredLineHeight(clamped));
     if (_body!.size.contains(
       offset - (_body!.parentData as BoxParentData).offset,
     )) {
@@ -1625,12 +1642,9 @@ class RenderEditableTextLine extends RenderEditableBox {
 
   @override
   TextPosition globalToLocalPosition(TextPosition position) {
-    assert(
-      container.containsOffset(position.offset),
-      'The provided text position is not in the current node',
-    );
+    final maxOffset = math.max(0, container.length - 1);
     return TextPosition(
-      offset: position.offset - container.documentOffset,
+      offset: (position.offset - container.documentOffset).clamp(0, maxOffset),
       affinity: position.affinity,
     );
   }
