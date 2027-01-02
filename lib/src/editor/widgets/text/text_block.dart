@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -497,12 +499,15 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
     markNeedsPaint();
   }
 
+  int _clampChildOffset(RenderEditableBox child, int offset) =>
+      (offset - child.container.offset).clamp(0, math.max(0, child.container.length - 1));
+
   @override
   TextRange getLineBoundary(TextPosition position) {
     final child = childAtPosition(position);
     final rangeInChild = child.getLineBoundary(
       TextPosition(
-        offset: position.offset - child.container.offset,
+        offset: _clampChildOffset(child, position.offset),
         affinity: position.affinity,
       ),
     );
@@ -517,7 +522,7 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
     final child = childAtPosition(position);
     return child.getOffsetForCaret(
           TextPosition(
-            offset: position.offset - child.container.offset,
+            offset: _clampChildOffset(child, position.offset),
             affinity: position.affinity,
           ),
         ) +
@@ -542,7 +547,7 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
     final child = childAtPosition(position);
     final nodeOffset = child.container.offset;
     final childWord = child.getWordBoundary(
-      TextPosition(offset: position.offset - nodeOffset),
+      TextPosition(offset: _clampChildOffset(child, position.offset)),
     );
     return TextRange(
       start: childWord.start + nodeOffset,
@@ -552,11 +557,9 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
 
   @override
   TextPosition? getPositionAbove(TextPosition position) {
-    assert(position.offset < container.length);
-
     final child = childAtPosition(position);
     final childLocalPosition = TextPosition(
-      offset: position.offset - child.container.offset,
+      offset: _clampChildOffset(child, position.offset),
     );
     final result = child.getPositionAbove(childLocalPosition);
     if (result != null) {
@@ -569,7 +572,9 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
     }
 
     final caretOffset = child.getOffsetForCaret(childLocalPosition);
-    final testPosition = TextPosition(offset: sibling.container.length - 1);
+    final testPosition = TextPosition(
+      offset: math.max(0, sibling.container.length - 1),
+    );
     final testOffset = sibling.getOffsetForCaret(testPosition);
     final finalOffset = Offset(caretOffset.dx, testOffset.dy);
     return TextPosition(
@@ -581,11 +586,9 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
 
   @override
   TextPosition? getPositionBelow(TextPosition position) {
-    assert(position.offset < container.length);
-
     final child = childAtPosition(position);
     final childLocalPosition = TextPosition(
-      offset: position.offset - child.container.offset,
+      offset: _clampChildOffset(child, position.offset),
     );
     final result = child.getPositionBelow(childLocalPosition);
     if (result != null) {
@@ -611,7 +614,7 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
   double preferredLineHeight(TextPosition position) {
     final child = childAtPosition(position);
     return child.preferredLineHeight(
-      TextPosition(offset: position.offset - child.container.offset),
+      TextPosition(offset: _clampChildOffset(child, position.offset)),
     );
   }
 
@@ -643,61 +646,38 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
   }
 
   @override
-  TextSelectionPoint getBaseEndpointForSelection(TextSelection selection) {
-    if (selection.isCollapsed) {
-      return TextSelectionPoint(
-        Offset(0, preferredLineHeight(selection.extent)) +
-            getOffsetForCaret(selection.extent),
-        null,
-      );
-    }
-
-    final baseNode = container.queryChild(selection.start, false).node;
-    var baseChild = firstChild;
-    while (baseChild != null) {
-      if (baseChild.container == baseNode) {
-        break;
-      }
-      baseChild = childAfter(baseChild);
-    }
-    assert(baseChild != null);
-
-    final basePoint = baseChild!.getBaseEndpointForSelection(
-      localSelection(baseChild.container, selection, true),
-    );
-    return TextSelectionPoint(
-      basePoint.point + (baseChild.parentData as BoxParentData).offset,
-      basePoint.direction,
-    );
-  }
+  TextSelectionPoint? getBaseEndpointForSelection(TextSelection selection) =>
+      _endpointForSelection(selection, base: true);
 
   @override
-  TextSelectionPoint getExtentEndpointForSelection(TextSelection selection) {
-    if (selection.isCollapsed) {
-      return TextSelectionPoint(
-        Offset(0, preferredLineHeight(selection.extent)) +
-            getOffsetForCaret(selection.extent),
-        null,
-      );
+  TextSelectionPoint? getExtentEndpointForSelection(TextSelection selection) =>
+      _endpointForSelection(selection, base: false);
+
+  TextSelectionPoint? _endpointForSelection(
+    TextSelection selection, {
+    required bool base,
+  }) {
+    if (!selection.isValid || container.length == 0) return null;
+    final offset = base ? selection.start : selection.end;
+    final node = container.queryChild(
+      offset.clamp(0, container.length - 1),
+      false,
+    ).node;
+    var child = firstChild;
+    while (child != null && !identical(child.container, node)) {
+      child = childAfter(child);
     }
-
-    final extentNode = container.queryChild(selection.end, false).node;
-
-    var extentChild = firstChild;
-    while (extentChild != null) {
-      if (extentChild.container == extentNode) {
-        break;
-      }
-      extentChild = childAfter(extentChild);
-    }
-    assert(extentChild != null);
-
-    final extentPoint = extentChild!.getExtentEndpointForSelection(
-      localSelection(extentChild.container, selection, true),
-    );
+    // A document edit can precede the render tree rebuild. Do not read
+    // layout from a removed or not-yet-laid-out line.
+    if (child == null || !child.hasSize) return null;
+    final local = localSelection(child.container, selection, true);
+    final point = base
+        ? child.getBaseEndpointForSelection(local)
+        : child.getExtentEndpointForSelection(local);
+    if (point == null) return null;
     return TextSelectionPoint(
-      extentPoint.point + (extentChild.parentData as BoxParentData).offset,
-      extentPoint.direction,
+      point.point + (child.parentData as BoxParentData).offset,
+      point.direction,
     );
   }
 
@@ -750,7 +730,7 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
   Rect getLocalRectForCaret(TextPosition position) {
     final child = childAtPosition(position);
     final localPosition = TextPosition(
-      offset: position.offset - child.container.offset,
+      offset: _clampChildOffset(child, position.offset),
       affinity: position.affinity,
     );
     final parentData = child.parentData as BoxParentData;
@@ -759,12 +739,9 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
 
   @override
   TextPosition globalToLocalPosition(TextPosition position) {
-    assert(
-      container.containsOffset(position.offset) || container.length == 0,
-      'The provided text position is not in the current node',
-    );
     return TextPosition(
-      offset: position.offset - container.documentOffset,
+      offset: (position.offset - container.documentOffset)
+          .clamp(0, math.max(0, container.length - 1)),
       affinity: position.affinity,
     );
   }
@@ -773,7 +750,7 @@ class RenderEditableTextBlock extends RenderEditableContainerBox
   Rect getCaretPrototype(TextPosition position) {
     final child = childAtPosition(position);
     final localPosition = TextPosition(
-      offset: position.offset - child.container.offset,
+      offset: _clampChildOffset(child, position.offset),
       affinity: position.affinity,
     );
     return child.getCaretPrototype(localPosition);

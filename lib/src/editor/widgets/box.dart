@@ -125,14 +125,14 @@ abstract class RenderEditableBox extends RenderBox {
   ///
   /// The `selection` parameter is expected to be in local offsets to this
   /// render object's [node].
-  TextSelectionPoint getBaseEndpointForSelection(TextSelection textSelection);
+  TextSelectionPoint? getBaseEndpointForSelection(TextSelection textSelection);
 
   /// Returns a point for the extent selection handle used on touch-oriented
   /// devices.
   ///
   /// The `selection` parameter is expected to be in local offsets to this
   /// render object's [node].
-  TextSelectionPoint getExtentEndpointForSelection(TextSelection textSelection);
+  TextSelectionPoint? getExtentEndpointForSelection(TextSelection textSelection);
 
   /// Returns the [Rect] in local coordinates for the caret at the given text
   /// position.
